@@ -1,0 +1,35 @@
+=====================================================================
+EXPERIMENT 8 : SELECTIVE REPEAT SLIDING WINDOW PROTOCOL
+               (+ Wireshark capture, peer-to-peer)
+=====================================================================
+Files : SelectiveRepeatReceiver.cpp  (UDP port 5005)
+        SelectiveRepeatSender.cpp
+
+THEORY (short)
+  Sender window = receiver window = N (with m-bit sequence numbers
+  N <= 2^(m-1)). Receiver BUFFERS correct out-of-order frames and ACKs every
+  frame individually. Each frame has its own timer; on timeout ONLY that
+  frame is resent. Frames are delivered to the upper layer in order.
+
+STEPS (Windows)
+  1. Command Prompt in this folder:   g++ SelectiveRepeatReceiver.cpp -o SelectiveRepeatReceiver -lws2_32
+                                      g++ SelectiveRepeatSender.cpp -o SelectiveRepeatSender -lws2_32
+  2. Wireshark -> loopback / Wi-Fi / Ethernet,  filter:  udp.port == 5005
+     -> start capture.
+  3. Window 1:   SelectiveRepeatReceiver
+        Frame numbers to LOSE : 2
+  4. Window 2:   SelectiveRepeatSender
+        receiver IP   : Enter or receiver's IPv4
+        total frames  : 8
+        window size N : 4
+  5. Observe:
+        frames 0,1,2,3 sent; 2 lost
+        receiver delivers 0,1 ; frames 3,4,5 are BUFFERED and ACKed one by one
+        sender: timeout for frame 2 only -> resends ONLY frame 2
+        receiver: gets 2 -> delivers 2 and the buffered 3,4,5 together
+  6. Stop Wireshark: frames 3,4,5 appear only ONCE (compare with Go-Back-N).
+     Statistics -> Flow Graph. Save capture + screenshots.
+
+CONCLUSION
+  Selective Repeat retransmits only the lost frame, using buffers at the
+  receiver, so it uses bandwidth better than Go-Back-N.

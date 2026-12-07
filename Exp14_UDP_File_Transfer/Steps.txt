@@ -1,0 +1,54 @@
+=====================================================================
+EXPERIMENT 14 : UDP BERKELEY SOCKETS - FILE TRANSFER
+                (Script, Text, Audio and Video - one file each)
+                + Wireshark capture in peer-to-peer mode
+=====================================================================
+Files : UdpFileReceiver.cpp (UDP port 5015)
+        UdpFileSender.cpp
+
+HOW IT WORKS
+  UDP is connectionless and unreliable, and a datagram can carry at most
+  ~64 KB. So the sender:
+    - cuts the file into 1400-byte chunks (fits in one Ethernet frame,
+      no IP fragmentation),
+    - adds a sequence number to every chunk,
+    - waits for an ACK for each chunk and resends after 500 ms if needed
+      (simple stop-and-wait on top of UDP),
+    - sends START (name, size) first and END (CRC-32 checksum) last.
+  The receiver writes the chunks in order, ACKs each one, and checks the CRC-32.
+
+STEPS (Windows)
+  1. Put four files in this folder, one of each kind, e.g.
+        script.bat   (e.g. containing:  @echo off  &  echo Hello  )
+        notes.txt
+        song.mp3     (or any .wav from C:\Windows\Media)
+        clip.mp4     (small, 5-20 MB)
+  2. Compile:
+        g++ UdpFileReceiver.cpp -o UdpFileReceiver -lws2_32
+        g++ UdpFileSender.cpp -o UdpFileSender -lws2_32
+  3. Wireshark -> loopback (one laptop) or Wi-Fi/Ethernet (two laptops),
+     filter:  udp.port == 5015   -> start capture.
+  4. Window 1 / Laptop A :   UdpFileReceiver
+  5. Window 2 / Laptop B :   UdpFileSender
+        receiver IP : Enter (127.0.0.1) or Laptop A's IPv4
+        then enter the files one by one:
+           script.bat
+           notes.txt
+           song.mp3
+           clip.mp4
+           exit
+     The sender prints the category [SCRIPT]/[TEXT]/[AUDIO]/[VIDEO],
+     the number of datagrams and retransmissions.
+  6. Receiver prints "received CORRECTLY" for each file. Open the files in
+     the udp_received folder to check them. Ctrl + C stops the receiver.
+  7. Stop Wireshark. Observe:
+        - NO handshake (no SYN/FIN) - UDP is connectionless
+        - UDP header has only 8 bytes: src port, dst port, length, checksum
+        - data datagrams of length 1409 and tiny 5-byte ACK datagrams
+        - Statistics -> Conversations -> UDP
+     Compare with the TCP capture of Experiment 13. Save capture + screenshots.
+
+CONCLUSION
+  Files of all four types were transferred over UDP. Because UDP gives no
+  reliability, sequence numbers, ACKs and retransmission were added in the
+  application.

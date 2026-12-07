@@ -1,0 +1,47 @@
+=====================================================================
+EXPERIMENT 12 : TCP BERKELEY SOCKETS - CALCULATOR
+                (a) Arithmetic   (b) Trigonometry
+                + Wireshark capture in peer-to-peer mode
+=====================================================================
+Files : ArithmeticServer.cpp, ArithmeticClient.cpp   (TCP port 5012)
+        TrigServer.cpp,       TrigClient.cpp         (TCP port 5013)
+
+The client sends a request such as  "ADD 25 17"  or  "SIN 30"; the server
+computes it and sends back  "RESULT 42.0"  or  "RESULT 0.5".
+
+Compile (Command Prompt in this folder):   g++ ArithmeticClient.cpp -o ArithmeticClient -lws2_32
+                                           g++ ArithmeticServer.cpp -o ArithmeticServer -lws2_32
+                                           g++ TrigClient.cpp -o TrigClient -lws2_32
+                                           g++ TrigServer.cpp -o TrigServer -lws2_32
+
+---------------------------------------------------------------------
+PART (a) : ARITHMETIC CALCULATOR
+---------------------------------------------------------------------
+  1. Wireshark filter:  tcp.port == 5012   -> start capture.
+  2. Window 1 / Laptop A :   ArithmeticServer
+  3. Window 2 / Laptop B :   ArithmeticClient
+        server IP : Enter (127.0.0.1) or Laptop A's IPv4
+  4. Menu: 1 Add, 2 Subtract, 3 Multiply, 4 Divide, 5 Modulus, 6 Power.
+     Try: Add 25 17 = 42 ; Divide 10 4 = 2.5 ; Divide 5 0 -> error message ;
+          Power 2 10 = 1024.
+  5. 7 = Exit. Server keeps waiting for the next client (Ctrl + C to stop).
+
+---------------------------------------------------------------------
+PART (b) : TRIGONOMETRIC CALCULATOR
+---------------------------------------------------------------------
+  1. Wireshark filter:  tcp.port == 5013   -> start capture.
+  2. Window 1 :   TrigServer
+  3. Window 2 :   TrigClient
+  4. Angles in DEGREES. Try: sin 30 = 0.5 ; cos 60 = 0.5 ; tan 45 = 1 ;
+     tan 90 -> undefined ; cosec 30 = 2 ; sin^-1 0.5 = 30 deg.
+  5. 10 = Exit.
+
+WIRESHARK
+  Stop the capture; right-click a packet -> Follow -> TCP Stream: every
+  request (e.g. "MUL 6 7") is followed by the server's reply
+  ("RESULT 42.0"). Note each request/reply is a separate PSH,ACK segment
+  and the server's ACK. Save capture + screenshots.
+
+CONCLUSION
+  A client-server calculator was built over TCP sockets; the requests and
+  results were observed as TCP segments in Wireshark.

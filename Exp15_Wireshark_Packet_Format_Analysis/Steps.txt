@@ -1,0 +1,82 @@
+=====================================================================
+EXPERIMENT 15 : ANALYZE PACKET FORMATS OF ETHERNET, IP, TCP AND UDP
+                CAPTURED USING WIRESHARK (wired and wireless, peer-to-peer)
+=====================================================================
+(No new program needed. Use the programs of Exp 11 (TCP) and Exp 14 or
+ Exp 20 (UDP) to generate traffic between two laptops.)
+
+AIM
+  Capture traffic on a wired and on a wireless network and study every
+  field of the Ethernet, IP, TCP and UDP headers.
+
+STEPS (Windows)
+  1. Two laptops, A and B. First connect them by LAN cable / switch
+     (wired), later repeat on the same Wi-Fi (wireless). Note their IPs
+     with  ipconfig  and check with  ping.
+  2. On laptop A open Wireshark and start capturing on "Ethernet"
+     (wired run) or "Wi-Fi" (wireless run).
+  3. Generate traffic:
+       TCP : Exp11 -> A: HelloServer     B: HelloClient <A's IP>
+       UDP : Exp20 -> A: UdpChatPeer 6000 <B's IP> 6000
+                      B: UdpChatPeer 6000 <A's IP> 6000
+       ICMP: B> ping <A's IP>
+  4. Stop the capture. Apply filters one by one:
+        eth                 tcp.port == 5010
+        ip.addr == <B's IP> udp.port == 6000
+        tcp.flags.syn == 1  icmp
+  5. Click a packet; in the middle "Packet Details" pane expand every layer.
+     Clicking a field highlights its bytes in the bottom hex pane.
+  6. Fill the tables below from YOUR capture (one TCP packet, one UDP
+     packet). Take screenshots of each expanded header.
+  7. Save the capture: File -> Save As -> Exp15_wired.pcapng / Exp15_wifi.pcapng
+     (Also "Save As" -> pcap format if you want to use Exp 18's program.)
+
+---------------------------------------------------------------------
+ETHERNET II HEADER (14 bytes)              value from capture
+---------------------------------------------------------------------
+  Destination MAC ........ 6 bytes        __________________
+  Source MAC ............. 6 bytes        __________________
+  Type ................... 2 bytes        0x0800 = IPv4, 0x0806 = ARP, 0x86DD = IPv6
+  (Preamble and FCS/CRC are removed by the NIC, so Wireshark does not show them.)
+
+---------------------------------------------------------------------
+IPv4 HEADER (20 bytes without options)
+---------------------------------------------------------------------
+  Version (4 bits) = 4         Header Length (4 bits) = 5 x 4 = 20 bytes
+  Differentiated Services (DSCP/ECN, 8 bits)
+  Total Length (16 bits)       Identification (16 bits)
+  Flags (3 bits: Reserved, DF, MF)   Fragment Offset (13 bits)
+  Time To Live (8 bits) - Windows starts at 128, Linux/Android at 64
+  Protocol (8 bits): 1 ICMP, 6 TCP, 17 UDP
+  Header Checksum (16 bits)
+  Source IP (32 bits)          Destination IP (32 bits)
+
+---------------------------------------------------------------------
+TCP HEADER (20 bytes without options; SYN packets usually 32 or more)
+---------------------------------------------------------------------
+  Source Port (16)    Destination Port (16)
+  Sequence Number (32)   (Wireshark shows "relative" by default; raw too)
+  Acknowledgment Number (32)
+  Header Length (4 bits x 4)   Flags: CWR ECE URG ACK PSH RST SYN FIN
+  Window Size (16)    Checksum (16)    Urgent Pointer (16)
+  Options (MSS, Window scale, SACK permitted - in SYN packets)
+
+---------------------------------------------------------------------
+UDP HEADER (8 bytes)
+---------------------------------------------------------------------
+  Source Port (16)   Destination Port (16)   Length (16)   Checksum (16)
+
+---------------------------------------------------------------------
+WIRED vs WIRELESS - what to note
+---------------------------------------------------------------------
+  - On Windows the Wi-Fi capture is also shown as "Ethernet II" because the
+    driver converts 802.11 frames to Ethernet format (monitor mode is not
+    available on most Windows Wi-Fi cards).
+  - Compare RTT in  ping  (Wi-Fi is higher and varies more) and look for
+    retransmissions: Analyze -> Expert Information.
+  - Statistics -> Protocol Hierarchy for each capture.
+
+CONCLUSION
+  The Ethernet, IPv4, TCP and UDP header fields were identified and their
+  values recorded from real wired and wireless captures. TCP has a 20+
+  byte header with sequencing and flags; UDP has only an 8-byte header.

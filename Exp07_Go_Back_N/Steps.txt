@@ -1,0 +1,41 @@
+=====================================================================
+EXPERIMENT 7 : GO-BACK-N SLIDING WINDOW PROTOCOL
+               (+ Wireshark capture, peer-to-peer)
+=====================================================================
+Files : GoBackNReceiver.cpp  (UDP port 5004)
+        GoBackNSender.cpp
+
+THEORY (short)
+  Sender may send N frames without waiting (window size N; with m-bit
+  sequence numbers N <= 2^m - 1). Receiver window = 1: it accepts only the
+  next expected frame and discards any out-of-order frame. ACKs are
+  cumulative ("ACK k" = everything up to k received). On timeout the sender
+  goes back and resends ALL outstanding frames from the lost one onward.
+  (Frames are numbered 0,1,2,... for clarity; in a real protocol they would
+  be taken modulo 2^m.)
+
+STEPS (Windows)
+  1. Command Prompt in this folder:   g++ GoBackNReceiver.cpp -o GoBackNReceiver -lws2_32
+                                      g++ GoBackNSender.cpp -o GoBackNSender -lws2_32
+  2. Wireshark -> loopback / Wi-Fi / Ethernet,  filter:  udp.port == 5004
+     -> start capture.
+  3. Window 1:   GoBackNReceiver
+        Frame numbers to LOSE : 2
+  4. Window 2:   GoBackNSender
+        receiver IP   : Enter or receiver's IPv4
+        total frames  : 8
+        window size N : 4
+  5. Observe:
+        sender sends 0,1,2,3 ; frame 2 is lost
+        ACK 0 and ACK 1 slide the window, so frames 4 and 5 are also sent
+        receiver discards 3,4,5 (out of order) and keeps sending ACK 1
+        sender times out on frame 2 -> "GO BACK" -> resends 2,3,4,5
+        then continues 6,7
+  6. Stop Wireshark: count how many times frames 3,4,5 appear (twice each) - this
+     wasted retransmission is the cost of Go-Back-N. Use Statistics ->
+     Flow Graph. Save capture + screenshots.
+  7. Run again with different loss lists (e.g. 0 5) or window sizes.
+
+CONCLUSION
+  Go-Back-N keeps the link busy with N outstanding frames, but a single
+  loss forces retransmission of every frame sent after it.

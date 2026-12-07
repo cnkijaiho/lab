@@ -1,0 +1,265 @@
+=====================================================================
+EXPERIMENT 2 (IN CISCO PACKET TRACER) :
+SETTING UP SMALL WIRED AND WIRELESS NETWORKS + NETWORKING COMMANDS
+=====================================================================
+(Tested on Packet Tracer 8.x for Windows. Save the file as Exp2_Network.pkt)
+
+AIM
+  Set up small wired and wireless networks of 2-4 computers using a Hub,
+  a Switch and an Access Point; install LAN cards; choose the correct
+  cables; configure the Access Point; assign unique IP addresses; test with
+  ping; and practise the networking commands.
+
+WHAT YOU WILL BUILD (one .pkt file, 5 parts)
+
+  PART A  Hub network          PART B  Switch network + Wireless (Access Point)
+                                                    Router R1 ---- DNS/Web Server
+  H1   H2   H3                 PC0  PC1  PC2  PC3      | G0/0      (PART E)
+   \   |   /                     \   |    |   /        |
+    [ Hub0 ]                      [  Switch0 (2960) ]--+
+  192.168.2.0/24                         |
+                                   [ AccessPoint0 ] ))) Laptop0  Laptop1
+                                    192.168.1.0/24
+
+  PART C  Direct PC-to-PC (cross-over cable):  X1 ------ X2   192.168.3.0/24
+
+ADDRESS TABLE (write this in your journal)
+  Device      Interface        IP address       Mask            Gateway       DNS
+  H1          FastEthernet0    192.168.2.1      255.255.255.0   -             -
+  H2          FastEthernet0    192.168.2.2      255.255.255.0   -             -
+  H3          FastEthernet0    192.168.2.3      255.255.255.0   -             -
+  PC0         FastEthernet0    192.168.1.10     255.255.255.0   192.168.1.1   10.0.0.10
+  PC1         FastEthernet0    192.168.1.11     255.255.255.0   192.168.1.1   10.0.0.10
+  PC2         FastEthernet0    192.168.1.12     255.255.255.0   192.168.1.1   10.0.0.10
+  PC3         FastEthernet0    192.168.1.13     255.255.255.0   192.168.1.1   10.0.0.10
+  Laptop0     Wireless0        192.168.1.20     255.255.255.0   192.168.1.1   10.0.0.10
+  Laptop1     Wireless0        192.168.1.21     255.255.255.0   192.168.1.1   10.0.0.10
+  X1          FastEthernet0    192.168.3.1      255.255.255.0   -             -
+  X2          FastEthernet0    192.168.3.2      255.255.255.0   -             -
+  R1          G0/0             192.168.1.1      255.255.255.0   -             -
+  R1          G0/1             10.0.0.1         255.255.255.0   -             -
+  Server0     FastEthernet0    10.0.0.10        255.255.255.0   10.0.0.1      10.0.0.10
+
+  Wireless settings:  SSID = CN_LAB   Security = WPA2-PSK   Encryption = AES
+                      Pass phrase = cnlab1234
+
+HOW TO SET A STATIC IP ON ANY PC / LAPTOP / SERVER IN PACKET TRACER
+  Click the device -> Desktop tab -> IP Configuration -> select "Static" ->
+  type IPv4 Address, Subnet Mask, Default Gateway, DNS Server -> close the window
+  (Packet Tracer saves it immediately).
+
+=====================================================================
+PART A : WIRED NETWORK WITH A HUB (3 computers)
+=====================================================================
+  1. Bottom-left device box -> Network Devices -> Hubs -> drag "PT-Hub" (Hub0).
+  2. End Devices -> drag 3 x "PC". Rename them H1, H2, H3
+     (click the PC -> Config tab -> Display Name).
+  3. Connections (lightning icon) -> "Copper Straight-Through" (solid black
+     line) -> click H1 -> FastEthernet0 -> click Hub0 -> Port 0.
+     Same for H2 -> Port 1, H3 -> Port 2.
+     WHY straight-through? PC and hub are DIFFERENT types of device.
+  4. Give H1, H2, H3 the IPs from the table (no gateway needed).
+  5. Wait until the link dots turn green.
+  6. H1 -> Desktop -> Command Prompt:
+        C:\> ping 192.168.2.2
+     Expected:
+        Reply from 192.168.2.2: bytes=32 time<1ms TTL=128   (x4)
+        Packets: Sent = 4, Received = 4, Lost = 0 (0% loss)
+
+  OBSERVE HUB BEHAVIOUR (Simulation mode)
+  7. Bottom-right: click "Simulation" (stop-watch icon).
+     In "Event List Filters" -> Edit Filters -> keep only ICMP (and ARP).
+  8. Click the closed-envelope icon "Add Simple PDU" on the right toolbar,
+     click H1 then H2.
+  9. Press "Capture/Forward" step by step:
+     the hub copies the frame to BOTH H2 and H3. H3 rejects it (red X)
+     because the destination is not H3. -> A hub is a Layer-1 device that
+     floods every frame to all ports (one collision domain).
+ 10. Click "Realtime" to go back.
+
+=====================================================================
+PART B : WIRED NETWORK WITH A SWITCH (4 computers)
+=====================================================================
+  1. Network Devices -> Switches -> drag a "2960" (Switch0).
+  2. Drag 4 PCs: PC0, PC1, PC2, PC3.
+  3. Copper Straight-Through:
+        PC0 FastEthernet0 -> Switch0 Fa0/1
+        PC1 FastEthernet0 -> Switch0 Fa0/2
+        PC2 FastEthernet0 -> Switch0 Fa0/3
+        PC3 FastEthernet0 -> Switch0 Fa0/4
+     (Links are orange for ~30 s while the switch port starts, then green.)
+  4. Give PC0-PC3 the IPs from the table (gateway 192.168.1.1, DNS 10.0.0.10).
+  5. PC0 -> Command Prompt:   ping 192.168.1.13     -> 4 replies.
+  6. Simulation mode, Add Simple PDU PC0 -> PC2 two times:
+       1st time: the ARP broadcast goes to all PCs, then the ICMP goes
+                 only to PC2 (switch has learnt the MAC address).
+       2nd time: the frame goes ONLY to PC2.
+     -> A switch is a Layer-2 device; it forwards using its MAC table.
+  7. Switch0 -> CLI tab ->  press Enter, then:
+        Switch> enable
+        Switch# show mac address-table
+     You see each PC's MAC address against Fa0/1 ... Fa0/4.
+
+=====================================================================
+INSTALLATION OF LAN CARDS (do this on Laptop0 and Laptop1 in PART C)
+=====================================================================
+  A laptop in Packet Tracer comes with a WIRED card. To make it wireless:
+  1. Drag 2 x "Laptop" (End Devices) -> Laptop0, Laptop1.
+  2. Click Laptop0 -> Physical tab.
+  3. Click the POWER BUTTON on the laptop picture (the green light goes off).
+     Hardware can only be changed when the power is OFF.
+  4. Drag the existing card "PT-LAPTOP-NM-1CFE" (Fast Ethernet card) from
+     the laptop's side slot to the module list on the left to REMOVE it.
+  5. From the module list choose "WPC300N" (Linksys wireless N card) and
+     drag it into the EMPTY slot.
+  6. Click the power button again to switch the laptop ON.
+  7. Repeat for Laptop1.
+  (For a desktop PC the same way: Physical tab -> power off -> the default
+   card is PT-PC-NM-1CFE; a wireless card for a PC is "WMP300N".)
+  Write in the journal: module name, type (Fast Ethernet / 802.11n wireless).
+
+=====================================================================
+PART C : WIRELESS NETWORK USING AN ACCESS POINT
+=====================================================================
+  1. Network Devices -> Wireless Devices -> drag "AccessPoint-PT" (AccessPoint0).
+  2. Copper Straight-Through: AccessPoint0 Port 0 -> Switch0 Fa0/5.
+     (This puts the wireless laptops in the SAME LAN as PC0-PC3.)
+  3. CONFIGURE THE ACCESS POINT:
+     AccessPoint0 -> Config tab -> Port 1 (the wireless port):
+        Port Status    : On
+        SSID           : CN_LAB
+        Authentication : WPA2-PSK
+        PSK Pass Phrase: cnlab1234
+        Encryption Type: AES
+     (Channel can stay at the default.)
+  4. CONNECT THE LAPTOPS:
+     Laptop0 -> Config tab -> Wireless0:
+        SSID           : CN_LAB
+        Authentication : WPA2-PSK
+        PSK Pass Phrase: cnlab1234
+        Encryption Type: AES
+        IP Configuration: Static -> 192.168.1.20 / 255.255.255.0
+     Laptop0 -> Config tab -> Settings (GLOBAL): Gateway 192.168.1.1,
+        DNS Server 10.0.0.10
+     A dashed wireless line appears between the laptop and the AP.
+     Repeat for Laptop1 with 192.168.1.21.
+     (Other way: Laptop -> Desktop -> PC Wireless -> Connect tab -> select
+      CN_LAB -> Connect -> enter the pass phrase.)
+  5. Test:
+        Laptop0> ping 192.168.1.21     (wireless -> wireless)
+        Laptop0> ping 192.168.1.10     (wireless -> wired PC0)
+        PC3>     ping 192.168.1.20     (wired -> wireless)
+     All must give replies.
+  6. Security test: change Laptop1's pass phrase to a wrong one -> the
+     wireless line disappears and ping fails. Put the right one back.
+
+=====================================================================
+PART D : PREPARATION OF CABLES - DIRECT PC-TO-PC (cross-over)
+=====================================================================
+  1. Drag 2 PCs: X1, X2. IPs 192.168.3.1 and 192.168.3.2 /24.
+  2. First try "Copper Straight-Through" between X1 and X2:
+     the link stays RED (down) - two SAME devices need a cross-over cable.
+     Delete it (X / Delete tool).
+  3. Use "Copper Cross-Over" (dashed black line) X1 FastEthernet0 ->
+     X2 FastEthernet0 -> the link turns green.
+  4. X1> ping 192.168.3.2  -> replies.
+
+  CABLE RULES (journal):
+   Straight-through (T-568B both ends): PC-Switch, PC-Hub, Switch-Router,
+                                        AP-Switch
+   Cross-over (T-568A one end, T-568B other): PC-PC, Switch-Switch,
+                                        Hub-Hub, Router-Router, PC-Router
+   T-568B order: W-Orange, Orange, W-Green, Blue, W-Blue, Green, W-Brown, Brown
+   T-568A order: W-Green, Green, W-Orange, Blue, W-Blue, Orange, W-Brown, Brown
+   (In a real lab you crimp RJ-45 connectors in this order and check with a
+    LAN tester - see Steps.txt Part B.)
+
+=====================================================================
+PART E : ROUTER + DNS SERVER (needed for tracert and nslookup)
+=====================================================================
+  1. Network Devices -> Routers -> "2911" (R1).
+     End Devices -> "Server" (Server0).
+  2. Copper Straight-Through: R1 GigabitEthernet0/0 -> Switch0 Gig0/1
+     Copper Cross-Over      : R1 GigabitEthernet0/1 -> Server0 FastEthernet0
+  3. R1 -> CLI tab (answer "no" to the initial dialog):
+        Router> enable
+        Router# configure terminal
+        Router(config)# hostname R1
+        R1(config)# interface g0/0
+        R1(config-if)# ip address 192.168.1.1 255.255.255.0
+        R1(config-if)# no shutdown
+        R1(config-if)# interface g0/1
+        R1(config-if)# ip address 10.0.0.1 255.255.255.0
+        R1(config-if)# no shutdown
+        R1(config-if)# end
+        R1# copy running-config startup-config
+  4. Server0 -> Desktop -> IP Configuration -> Static:
+        10.0.0.10 / 255.255.255.0 / gateway 10.0.0.1 / DNS 10.0.0.10
+  5. Server0 -> Services tab -> DNS:
+        DNS Service : On
+        Name: www.cnlab.com   Type: A Record   Address: 10.0.0.10  -> Add
+     Services -> HTTP: keep On (default web page).
+  6. Test from PC0:
+        ping 10.0.0.10              -> replies (TTL=127, one router crossed)
+        nslookup www.cnlab.com      -> Server: 10.0.0.10, Address: 10.0.0.10
+        ping www.cnlab.com          -> name resolved and replies
+     PC0 -> Desktop -> Web Browser -> http://www.cnlab.com  -> page opens.
+
+=====================================================================
+PART F : NETWORKING COMMANDS (run in PC0 / Laptop0 -> Desktop -> Command Prompt)
+=====================================================================
+  Type  ?  (or help) to see every command Packet Tracer supports.
+
+  COMMAND                  WHAT TO NOTE IN THE OUTPUT
+  ipconfig                 IPv4 address, subnet mask, default gateway
+  ipconfig /all            + Physical Address (MAC), DNS server, DHCP off
+  ping 192.168.1.11        4 replies, time, TTL=128 (same LAN)
+  ping -n 10 192.168.1.20  10 echo requests to the wireless laptop
+  ping 10.0.0.10           TTL=127 (one router on the path)
+  arp -a                   IP <-> MAC table of hosts you pinged
+  arp -d                   clears the table; ping again, then arp -a
+  tracert 10.0.0.10        hop 1 = 192.168.1.1 (R1), hop 2 = 10.0.0.10
+  nslookup www.cnlab.com   name -> IP using DNS server 10.0.0.10
+  netstat                  active connections (open the Web Browser to
+                           www.cnlab.com first, then run it -> TCP port 80)
+
+  Router / switch commands (CLI tab):
+  R1# show ip interface brief   interface IPs and up/up status
+  R1# show ip route             C/L routes for 192.168.1.0 and 10.0.0.0
+  R1# show arp                  router's ARP table
+  Switch# show mac address-table
+  Switch# show interfaces status
+
+  NOT AVAILABLE in Packet Tracer - run these on your real Windows laptop
+  (Command Prompt) and write their output too (details in Steps.txt Part E):
+      pathping www.google.com     route print      nbtstat -n
+      nslookup www.google.com     netstat -an      nmap -sn 192.168.1.0/24
+
+=====================================================================
+OBSERVATION TABLE (fill from your simulation)
+=====================================================================
+  Source    Destination     Medium              Result   Time   TTL
+  H1        H2 (hub)        wired               ______   ____   ___
+  PC0       PC3 (switch)    wired               ______   ____   ___
+  Laptop0   Laptop1         wireless            ______   ____   ___
+  Laptop0   PC0             wireless -> wired   ______   ____   ___
+  X1        X2              cross-over cable    ______   ____   ___
+  PC0       Server0         via router R1       ______   ____   ___
+
+  Hub vs Switch:
+   - Hub  : Layer 1, floods every frame to all ports, one collision domain.
+   - Switch: Layer 2, learns MAC addresses, sends frame only to the
+             destination port, each port is its own collision domain.
+
+SAVE
+  File -> Save As -> Exp2_Network.pkt. Take screenshots of: the whole
+  topology, AP Port 1 settings, Laptop Physical tab with the WPC300N card,
+  each ping / ipconfig / arp / tracert / nslookup output, and the
+  Simulation-mode hub flooding.
+
+CONCLUSION
+  Wired networks were built with a hub and a switch, a wireless network
+  was built with an access point using WPA2 security, wireless LAN cards
+  were installed in the laptops, correct cable types were chosen, every
+  host was given a unique IP address and connectivity was verified with
+  ping and other networking commands.

@@ -1,0 +1,175 @@
+=====================================================================
+  CN LAB EXPERIMENTS (C++) - ONE-TIME SETUP ON A WINDOWS LAPTOP (10 / 11)
+=====================================================================
+
+All programs are written in C++ and use Winsock2 (the Windows version of
+Berkeley sockets). Each experiment is in its own folder with its own
+Steps.txt. Every .cpp file is complete by itself - no extra header files.
+(The same code also compiles on Linux/macOS with g++, without -lws2_32.)
+
+---------------------------------------------------------------------
+STEP 1 : INSTALL THE g++ COMPILER (MinGW-w64 via MSYS2)  - recommended
+---------------------------------------------------------------------
+1. Download the installer from https://www.msys2.org  (msys2-x86_64-....exe)
+   and install it to the default folder C:\msys64
+2. When it finishes, an "MSYS2 UCRT64" window opens. Type this and press
+   Enter (answer Y when asked):
+        pacman -S mingw-w64-ucrt-x86_64-gcc
+3. Add the compiler to PATH:
+     Start -> type "environment" -> "Edit the system environment variables"
+     -> Environment Variables -> under "User variables" select Path -> Edit
+     -> New ->   C:\msys64\ucrt64\bin   -> OK, OK, OK.
+4. Open a NEW Command Prompt (Win + R -> cmd -> Enter) and check:
+        g++ --version
+   It must print a version number. If it says "not recognized", re-check
+   step 3 and open a new Command Prompt.
+
+Other compilers that also work:
+ - Code::Blocks (20.03 or newer, the "mingw-setup" installer):
+     Settings -> Compiler -> Linker settings -> Other linker options:  -lws2_32
+     Then open the .cpp file and press F9 (Build and run).
+ - Visual Studio (Desktop development with C++): create an empty console
+   project, add the .cpp file, press Ctrl + F5. ws2_32 is linked automatically.
+ - VS Code: install MSYS2 as above + the "C/C++" extension, then compile in
+   the VS Code terminal with the same g++ commands.
+
+---------------------------------------------------------------------
+STEP 2 : INSTALL WIRESHARK (for the packet-capture part)
+---------------------------------------------------------------------
+1. Download from https://www.wireshark.org/download.html -> "Windows x64 Installer".
+2. During installation it will ask to install Npcap -> say YES.
+3. In the Npcap installer TICK:
+      [x] "Support loopback traffic ("Npcap Loopback Adapter" will be created)"
+   This is needed to capture traffic when client and server run on the
+   SAME laptop (127.0.0.1).
+4. Restart the laptop after installation.
+
+---------------------------------------------------------------------
+STEP 3 : INSTALL CISCO PACKET TRACER (Exp 3, 9, 10, 16)
+---------------------------------------------------------------------
+1. Create a free account at https://www.netacad.com (Skills for All).
+2. Download Packet Tracer for Windows 64-bit and install it.
+3. Log in with the NetAcad account the first time you open it.
+
+---------------------------------------------------------------------
+STEP 4 : HOW TO COMPILE AND RUN ANY PROGRAM
+---------------------------------------------------------------------
+1. Copy the folder CN_Lab_Experiments_CPP to e.g. C:\CN_Lab
+2. Open the experiment folder in File Explorer, click in the address bar,
+   type  cmd  and press Enter -> a Command Prompt opens in that folder.
+   (Or: cd C:\CN_Lab\Exp04_Hamming_Code)
+3. Compile each .cpp file (the exact lines are in that folder's Steps.txt):
+      g++ HammingReceiver.cpp -o HammingReceiver -lws2_32
+      g++ HammingSender.cpp -o HammingSender -lws2_32
+   -lws2_32 links the Windows socket library. Without it you get errors like
+   "undefined reference to `__imp_WSAStartup'".
+   This creates HammingReceiver.exe and HammingSender.exe.
+4. Run by typing the program name:
+      HammingReceiver
+   (In PowerShell type  .\HammingReceiver  instead.)
+   For client/server programs open TWO Command Prompt windows
+   (one for server/receiver, one for client/sender).
+   ALWAYS START THE SERVER / RECEIVER FIRST.
+
+---------------------------------------------------------------------
+STEP 5 : "PEER TO PEER MODE" - TWO WAYS TO RUN NETWORK PROGRAMS
+---------------------------------------------------------------------
+MODE A : TWO LAPTOPS (real peer-to-peer, recommended for the practical)
+   1. Connect both laptops to the SAME Wi-Fi / hotspot, or join them with a
+      LAN cable / switch.
+   2. On the server laptop run   ipconfig   and note the "IPv4 Address"
+      of the Wi-Fi or Ethernet adapter, e.g. 192.168.1.5
+   3. Check the link from the client laptop:   ping 192.168.1.5
+      If ping fails, allow ping on the server laptop (Command Prompt as
+      Administrator):
+         netsh advfirewall firewall add rule name="Allow ICMPv4" protocol=icmpv4:8,any dir=in action=allow
+   4. When you run a server .exe the first time, Windows Defender Firewall
+      shows "Allow access?" -> tick BOTH Private and Public -> Allow access.
+      If you missed it, run once (as Administrator):
+         netsh advfirewall firewall add rule name="CN Lab TCP" dir=in action=allow protocol=TCP localport=5000-5030
+         netsh advfirewall firewall add rule name="CN Lab UDP" dir=in action=allow protocol=UDP localport=5000-6010
+   5. On the client laptop give the server's IP when the program asks, or
+      on the command line, e.g.   HammingSender 192.168.1.5
+      (Or turn the firewall off temporarily for the lab: Windows Security ->
+       Firewall & network protection -> Private network -> Off, and turn it
+       back ON afterwards.)
+
+MODE B : ONE LAPTOP (two Command Prompt windows)
+   Use IP 127.0.0.1 (just press Enter when the program asks for the IP).
+   In Wireshark capture on "Adapter for loopback traffic capture".
+
+---------------------------------------------------------------------
+STEP 6 : CAPTURING THE PACKETS IN WIRESHARK (all socket experiments)
+---------------------------------------------------------------------
+1. Open Wireshark (Run as administrator if no interfaces are listed).
+2. Double-click the interface:
+      - Two laptops on Wi-Fi  -> "Wi-Fi"
+      - Two laptops on cable  -> "Ethernet"
+      - One laptop            -> "Adapter for loopback traffic capture"
+3. In the green display-filter bar type the filter given in that
+   experiment's Steps.txt (e.g.  tcp.port == 5010 ) and press Enter.
+4. Start the server, then the client, do the experiment.
+5. Click the red square (Stop).
+6. Study: right-click a TCP packet -> Follow -> TCP Stream (shows the data),
+   Statistics -> Flow Graph (shows the arrows between the two peers),
+   Statistics -> Conversations.
+7. Save: File -> Save As -> name it e.g. Exp11_capture.pcapng
+   Take screenshots for your journal (packet list + details pane).
+
+---------------------------------------------------------------------
+PORT NUMBERS USED (use these in Wireshark filters)
+---------------------------------------------------------------------
+  Exp 04 Hamming code ............ TCP 5001
+  Exp 05 CRC ..................... TCP 5002
+  Exp 06 Stop-and-Wait ARQ ....... UDP 5003
+  Exp 07 Go-Back-N ............... UDP 5004
+  Exp 08 Selective Repeat ........ UDP 5005
+  Exp 11 Hello ................... TCP 5010
+  Exp 11 File transfer ........... TCP 5011
+  Exp 12 Arithmetic calculator ... TCP 5012
+  Exp 12 Trigonometry calculator . TCP 5013
+  Exp 13 Audio/Video transfer .... TCP 5014
+  Exp 14 UDP file transfer ....... UDP 5015
+  Exp 19 TCP multithreaded chat .. TCP 5020
+  Exp 20 UDP chat ................ UDP 6000-6002 (you choose)
+
+---------------------------------------------------------------------
+COMMON ERRORS
+---------------------------------------------------------------------
+ "'g++' is not recognized"        -> compiler not in PATH (see Step 1.3).
+ "undefined reference to __imp_WSAStartup" (or socket, connect ...)
+                                  -> you forgot  -lws2_32  at the end of the
+                                     g++ command.
+ "connect() ... failed"           -> server not started / wrong IP / firewall.
+ "bind() failed on port ..."      -> an old copy of the server is still running.
+                                     Close that window (or press Ctrl + C).
+ "Permission denied" when compiling -> the old .exe is still running; close it.
+ Program not found when you type its name -> you are in the wrong folder,
+                                     or (in PowerShell) type .\Name
+ Nothing in Wireshark on one laptop -> capture on the loopback adapter.
+
+---------------------------------------------------------------------
+FOLDER LIST
+---------------------------------------------------------------------
+ Exp01_Line_Encoding                      (program)
+ Exp02_Network_Setup_and_Commands         (hands-on, steps only)
+ Exp03_Switch_Router_Config_Packet_Tracer (Packet Tracer + IOS commands)
+ Exp04_Hamming_Code                       (program + Wireshark)
+ Exp05_CRC                                (program + Wireshark)
+ Exp06_One_Bit_ARQ_Stop_And_Wait          (program + Wireshark)
+ Exp07_Go_Back_N                          (program + Wireshark)
+ Exp08_Selective_Repeat                   (program + Wireshark)
+ Exp09_OSPF_Packet_Tracer                 (Packet Tracer + IOS commands)
+ Exp10_RIP_Packet_Tracer                  (Packet Tracer + IOS commands)
+ Exp11_TCP_Hello_and_File_Transfer        (program + Wireshark)
+ Exp12_TCP_Calculator                     (program + Wireshark)
+ Exp13_TCP_Audio_Video_Transfer           (program + Wireshark)
+ Exp14_UDP_File_Transfer                  (program + Wireshark)
+ Exp15_Wireshark_Packet_Format_Analysis   (Wireshark, steps only)
+ Exp16_Subnetting_Packet_Tracer           (Packet Tracer + helper program)
+ Exp17_DNS_Lookup                         (program)
+ Exp18_Packet_Format_Analyzer_Program     (program reads a Wireshark .pcap)
+ Exp19_TCP_Multithreaded_Chat             (program + Wireshark)
+ Exp20_UDP_Multithreaded_Chat             (program + Wireshark)
+
+ALL_STEPS.txt contains every Steps.txt joined together in one file.

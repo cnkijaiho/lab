@@ -1,0 +1,153 @@
+=====================================================================
+EXPERIMENT 3 : SWITCH AND ROUTER CONFIGURATION USING CISCO PACKET TRACER
+               AND SWITCH PORT ASSIGNMENT (VLANs)
+=====================================================================
+(No C++ program - done in Cisco Packet Tracer on Windows.)
+
+AIM
+  Configure a Cisco switch and router (hostname, passwords, interfaces),
+  assign switch ports to VLANs, and route between the VLANs.
+
+TOPOLOGY
+                        [R1 - 2911 Router]
+                             Gig0/0  (trunk, router-on-a-stick)
+                               |
+                             Gig0/1
+                        [SW1 - 2960 Switch]
+              Fa0/1     Fa0/2         Fa0/3     Fa0/4
+               |          |             |          |
+              PC0        PC1           PC2        PC3
+           <---- VLAN 10 (SALES) ---> <--- VLAN 20 (HR) --->
+
+ADDRESS TABLE
+  Device        Interface    IP address       Mask            Gateway
+  R1            G0/0.10      192.168.10.1     255.255.255.0   -
+  R1            G0/0.20      192.168.20.1     255.255.255.0   -
+  PC0           NIC          192.168.10.2     255.255.255.0   192.168.10.1
+  PC1           NIC          192.168.10.3     255.255.255.0   192.168.10.1
+  PC2           NIC          192.168.20.2     255.255.255.0   192.168.20.1
+  PC3           NIC          192.168.20.3     255.255.255.0   192.168.20.1
+
+---------------------------------------------------------------------
+STEP 1 : BUILD THE TOPOLOGY
+---------------------------------------------------------------------
+  1. Open Cisco Packet Tracer.
+  2. Bottom-left device bar: Network Devices -> Routers -> drag a 2911.
+     Network Devices -> Switches -> drag a 2960.
+     End Devices -> drag 4 PCs.
+  3. Connections (lightning icon) -> "Copper Straight-Through":
+        PC0 FastEthernet0 -> SW1 Fa0/1
+        PC1 FastEthernet0 -> SW1 Fa0/2
+        PC2 FastEthernet0 -> SW1 Fa0/3
+        PC3 FastEthernet0 -> SW1 Fa0/4
+        SW1 Gig0/1        -> R1 Gig0/0
+  4. Options -> Preferences -> tick "Always Show Port Labels in Logical Workspace".
+
+---------------------------------------------------------------------
+STEP 2 : CONFIGURE THE PCs
+---------------------------------------------------------------------
+  Click PC0 -> Desktop -> IP Configuration -> Static ->
+     IPv4 192.168.10.2, Subnet 255.255.255.0, Gateway 192.168.10.1
+  Repeat for PC1, PC2, PC3 using the address table.
+
+---------------------------------------------------------------------
+STEP 3 : CONFIGURE THE SWITCH  (click SW1 -> CLI tab)
+---------------------------------------------------------------------
+  (Press Enter. If asked "initial configuration dialog?" type  no )
+
+Switch> enable
+Switch# configure terminal
+Switch(config)# hostname SW1
+SW1(config)# enable secret class
+SW1(config)# line console 0
+SW1(config-line)# password cisco
+SW1(config-line)# login
+SW1(config-line)# exit
+SW1(config)# banner motd #Authorized access only#
+SW1(config)# no ip domain-lookup
+
+! ---- create VLANs ----
+SW1(config)# vlan 10
+SW1(config-vlan)# name SALES
+SW1(config-vlan)# vlan 20
+SW1(config-vlan)# name HR
+SW1(config-vlan)# exit
+
+! ---- switch port assignment ----
+SW1(config)# interface range fa0/1 - 2
+SW1(config-if-range)# switchport mode access
+SW1(config-if-range)# switchport access vlan 10
+SW1(config-if-range)# exit
+SW1(config)# interface range fa0/3 - 4
+SW1(config-if-range)# switchport mode access
+SW1(config-if-range)# switchport access vlan 20
+SW1(config-if-range)# exit
+
+! ---- trunk to the router ----
+SW1(config)# interface gig0/1
+SW1(config-if)# switchport mode trunk
+SW1(config-if)# exit
+
+! ---- (optional) port security on fa0/1 ----
+SW1(config)# interface fa0/1
+SW1(config-if)# switchport port-security
+SW1(config-if)# switchport port-security maximum 1
+SW1(config-if)# switchport port-security mac-address sticky
+SW1(config-if)# switchport port-security violation shutdown
+SW1(config-if)# end
+SW1# copy running-config startup-config      (press Enter)
+
+---------------------------------------------------------------------
+STEP 4 : CONFIGURE THE ROUTER  (click R1 -> CLI tab)
+---------------------------------------------------------------------
+Router> enable
+Router# configure terminal
+Router(config)# hostname R1
+R1(config)# enable secret class
+R1(config)# line console 0
+R1(config-line)# password cisco
+R1(config-line)# login
+R1(config-line)# exit
+R1(config)# service password-encryption
+R1(config)# no ip domain-lookup
+
+R1(config)# interface gig0/0
+R1(config-if)# no shutdown
+R1(config-if)# exit
+
+R1(config)# interface gig0/0.10
+R1(config-subif)# encapsulation dot1Q 10
+R1(config-subif)# ip address 192.168.10.1 255.255.255.0
+R1(config-subif)# exit
+
+R1(config)# interface gig0/0.20
+R1(config-subif)# encapsulation dot1Q 20
+R1(config-subif)# ip address 192.168.20.1 255.255.255.0
+R1(config-subif)# end
+R1# copy running-config startup-config
+
+---------------------------------------------------------------------
+STEP 5 : VERIFY
+---------------------------------------------------------------------
+  On SW1 :  show vlan brief            (Fa0/1-2 in VLAN 10, Fa0/3-4 in VLAN 20)
+            show interfaces trunk      (Gig0/1 trunking)
+            show mac address-table
+            show port-security interface fa0/1
+            show running-config
+  On R1  :  show ip interface brief    (G0/0, G0/0.10, G0/0.20 up/up)
+            show ip route              (two "C" connected networks)
+  On PCs (Desktop -> Command Prompt):
+            PC0> ping 192.168.10.3     same VLAN   -> success
+            PC0> ping 192.168.10.1     gateway     -> success
+            PC0> ping 192.168.20.2     other VLAN  -> success (routed by R1)
+            PC0> tracert 192.168.20.2  shows hop through 192.168.10.1
+  (The first ping may show 1-2 "Request timed out" while ARP resolves.)
+  Simulation mode (bottom-right) -> Play: watch the 802.1Q-tagged frames
+  on the trunk and the untagged frames on the access ports.
+
+  Save: File -> Save As -> Exp3_VLAN.pkt  and take screenshots.
+
+CONCLUSION
+  Ports Fa0/1-2 were assigned to VLAN 10 and Fa0/3-4 to VLAN 20. Hosts in the
+  same VLAN communicate through the switch; hosts in different VLANs
+  communicate only through the router sub-interfaces (inter-VLAN routing).

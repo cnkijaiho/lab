@@ -1,0 +1,41 @@
+=====================================================================
+EXPERIMENT 17 : DNS LOOKUP - URL -> IP ADDRESS AND IP ADDRESS -> URL
+=====================================================================
+File : DnsLookup.cpp
+
+AIM
+  Write a program that, given a host name / URL, returns its IP address(es)
+  (forward lookup, A / AAAA records) and, given an IP address, returns its
+  host name (reverse lookup, PTR record).
+
+STEPS (Windows)
+  1. Make sure the laptop has Internet access.
+  2. Command Prompt in this folder:
+        g++ DnsLookup.cpp -o DnsLookup -lws2_32
+        DnsLookup
+  3. Try these inputs:
+        www.google.com            -> one or more IPv4/IPv6 addresses
+        https://www.wikipedia.org/wiki/DNS   (the URL is cleaned to the host)
+        8.8.8.8                   -> dns.google
+        1.1.1.1                   -> one.one.one.one
+        142.250.183.100 (any IP you got above) -> its PTR name
+        localhost / 127.0.0.1
+        abc.invalidxyz            -> "Could not resolve"
+     Type  exit  to quit.
+  4. Compare with the Windows tool:
+        nslookup www.google.com
+        nslookup 8.8.8.8
+  5. Wireshark (optional): capture on Wi-Fi with filter  dns  and run the
+     program -> see the DNS "Standard query A www.google.com" and the
+     "Standard query response" packets on UDP port 53. A reverse lookup
+     shows a PTR query for  8.8.8.8.in-addr.arpa .
+     (If nothing appears, Windows answered from its DNS cache - run
+      ipconfig /flushdns  and try again.)
+
+NOTE
+  Many IP addresses have no PTR record; then the program prints
+  "<no PTR record found for this IP>". That is normal.
+
+CONCLUSION
+  The program performed forward and reverse DNS resolution using the
+  system's resolver, matching the results of nslookup.

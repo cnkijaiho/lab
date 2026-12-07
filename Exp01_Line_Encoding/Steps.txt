@@ -1,0 +1,41 @@
+=====================================================================
+EXPERIMENT 1 : LINE ENCODING
+  (a) Unipolar NRZ, Polar NRZ, NRZ Inverted, Bipolar (AMI)
+  (b) Manchester and Differential Manchester
+=====================================================================
+File : LineEncoding.cpp
+
+AIM
+  To write a program that converts a binary data stream into the signal
+  levels of six line-coding schemes and draws the waveforms.
+
+STEPS (Windows)
+  1. Open Command Prompt in this folder
+     (File Explorer -> click address bar -> type cmd -> Enter).
+  2. Compile :   g++ LineEncoding.cpp -o LineEncoding
+  3. Run     :   LineEncoding
+  4. Enter a bit pattern, e.g.   10110010
+  5. The program prints, for each scheme, the voltage level of every bit and
+     an ASCII waveform (':' = bit boundary, '|' = transition).
+  6. Try a few more inputs (e.g. 00000000, 11111111, 01001110) and note how
+     NRZ-I / AMI / Manchester keep transitions for long runs.
+  7. Type  exit  to quit. Copy the output / take a screenshot for the journal.
+
+RULES USED (write in journal)
+  Unipolar NRZ : 1 = +V, 0 = 0 V
+  Polar NRZ-L  : 1 = +V, 0 = -V
+  NRZ-I        : 1 = change level, 0 = no change (starts from -V)
+  Bipolar AMI  : 0 = 0 V, 1 = alternately +V and -V
+  Manchester   : (IEEE 802.3) 1 = low->high in the middle, 0 = high->low
+  Diff. Manch. : always a mid-bit transition; 0 = extra transition at the
+                 start of the bit, 1 = no transition at the start
+
+SAMPLE OUTPUT (input 1011)
+  ==== 2. POLAR NRZ-L    (1=+V, 0=-V) ====
+  Levels : +V  -V  +V  +V
+  ...
+
+CONCLUSION
+  Manchester and Differential Manchester are self-clocking (a transition in
+  every bit) but need twice the bandwidth; AMI has no DC component; NRZ
+  schemes lose synchronisation on long runs of identical bits.

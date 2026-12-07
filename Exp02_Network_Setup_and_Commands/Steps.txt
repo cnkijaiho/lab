@@ -1,0 +1,143 @@
+=====================================================================
+EXPERIMENT 2 : SETTING UP A SMALL COMPUTER NETWORK + NETWORKING COMMANDS
+=====================================================================
+(No program - this is a hands-on experiment. All commands are for Windows.)
+(Doing it in Cisco Packet Tracer instead of real hardware? Follow
+ Steps_PacketTracer.txt in this folder.)
+
+AIM
+  Set up a small wired and wireless network of 2-4 computers using a
+  Hub/Switch/Access Point, assign unique IP addresses, test with ping, and
+  practise: ping, pathping, ipconfig, arp, netstat, nbtstat, nslookup,
+  route, tracert, nmap.
+
+REQUIREMENTS
+  2-4 Windows laptops/PCs, a switch or hub, straight-through Cat5e/Cat6 cables
+  (or RJ-45 connectors + crimping tool + LAN tester), a Wi-Fi router/access
+  point (or a mobile hotspot).
+
+---------------------------------------------------------------------
+PART A : LAN CARD (NIC) CHECK / INSTALLATION
+---------------------------------------------------------------------
+  1. Desktop PC: switch off, open the cabinet, insert the PCI/PCIe LAN card
+     in a free slot, screw it, close and boot. Laptops already have a NIC.
+  2. Win + X -> Device Manager -> "Network adapters": the Ethernet and Wi-Fi
+     adapters must appear without a yellow (!) mark. If there is one,
+     right-click -> Update driver.
+
+---------------------------------------------------------------------
+PART B : PREPARING A STRAIGHT-THROUGH CABLE (T-568B on both ends)
+---------------------------------------------------------------------
+  1. Strip ~2 cm of the outer jacket.
+  2. Untwist and arrange the wires (clip facing down, pins facing you, left
+     to right):
+        1 White-Orange   2 Orange   3 White-Green   4 Blue
+        5 White-Blue     6 Green    7 White-Brown   8 Brown
+  3. Cut evenly, push fully into the RJ-45 jack, crimp with the tool.
+  4. Repeat on the other end with the same order.
+  5. Test with the LAN tester: lights 1-8 must blink in the same order.
+  (Cross-over cable = T-568A on one end and T-568B on the other; used to join
+   two PCs directly without a switch. Modern NICs auto-detect either type.)
+
+---------------------------------------------------------------------
+PART C : WIRED NETWORK USING A SWITCH / HUB
+---------------------------------------------------------------------
+  1. Connect each PC to a switch port with a straight-through cable.
+     The port LED on the switch and the NIC must light up.
+  2. Assign a unique static IP on every PC:
+     Win + R -> ncpa.cpl -> right-click "Ethernet" -> Properties ->
+     "Internet Protocol Version 4 (TCP/IPv4)" -> Properties ->
+     "Use the following IP address":
+           PC1 : 192.168.1.1    mask 255.255.255.0
+           PC2 : 192.168.1.2    mask 255.255.255.0
+           PC3 : 192.168.1.3    mask 255.255.255.0
+           PC4 : 192.168.1.4    mask 255.255.255.0
+     (Gateway/DNS may be left blank for a lab LAN.)  OK -> Close.
+     Same thing from an Administrator Command Prompt:
+        netsh interface ip set address name="Ethernet" static 192.168.1.1 255.255.255.0
+  3. Allow ping through the Windows firewall (Administrator Command Prompt,
+     on every PC):
+        netsh advfirewall firewall add rule name="Allow ICMPv4" protocol=icmpv4:8,any dir=in action=allow
+  4. From PC1 :  ping 192.168.1.2      -> "Reply from 192.168.1.2 ..."
+  5. Hub vs Switch: with a hub every PC sees every frame (check in Wireshark),
+     with a switch only the destination PC receives unicast frames.
+
+---------------------------------------------------------------------
+PART D : WIRELESS NETWORK USING AN ACCESS POINT
+---------------------------------------------------------------------
+  1. Connect a laptop to the AP/router with a cable; open its web page
+     (usually http://192.168.0.1 or http://192.168.1.1, login printed on the
+     label).
+  2. Wireless settings: SSID = CN_LAB, Security = WPA2-PSK (AES),
+     password = your choice. Save.
+  3. LAN/DHCP settings: enable DHCP server, range 192.168.1.100-192.168.1.150.
+     Save and reboot the AP.
+  4. On each laptop: click the Wi-Fi icon -> CN_LAB -> Connect -> enter
+     password -> choose "Private" network.
+  5. ipconfig on each laptop -> note the IPv4 address given by DHCP.
+  6. ping each other's address.
+  (No AP? Settings -> Network & Internet -> Mobile hotspot -> On, and connect
+   the other laptops to that hotspot.)
+
+---------------------------------------------------------------------
+PART E : NETWORK COMMANDS (run each, write the output and meaning)
+---------------------------------------------------------------------
+  ipconfig                 IP address, mask, gateway of every adapter
+  ipconfig /all            + MAC (Physical Address), DHCP, DNS servers
+  ipconfig /release        give up DHCP address
+  ipconfig /renew          get a new DHCP address
+  ipconfig /flushdns       clear the DNS cache   (ipconfig /displaydns shows it)
+
+  ping 192.168.1.2         test reachability (4 echo requests, RTT, TTL)
+  ping -n 10 192.168.1.2   send 10 packets
+  ping -t 192.168.1.2      continuous ping (stop with Ctrl + C)
+  ping -l 1500 192.168.1.2 send 1500-byte packets
+  ping www.google.com      also shows DNS resolution
+
+  tracert www.google.com   list every router (hop) on the path
+  tracert -d 8.8.8.8       same, without name lookup (faster)
+  pathping www.google.com  tracert + packet-loss statistics per hop
+                           (takes ~1-2 minutes to finish)
+
+  arp -a                   ARP cache: IP address <-> MAC address table
+  arp -d *                 clear the ARP cache (Administrator)
+                           -> ping a PC again and arp -a to see it re-learnt
+
+  netstat -a               all active connections and listening ports
+  netstat -an              same, numeric addresses
+  netstat -ano             + the process ID (PID) owning each connection
+  netstat -e               Ethernet statistics (bytes, errors)
+  netstat -r               routing table
+  netstat -s               per-protocol statistics (IP, ICMP, TCP, UDP)
+
+  nbtstat -n               NetBIOS names registered on this PC
+  nbtstat -A 192.168.1.2   NetBIOS name table of a remote PC by IP
+  nbtstat -c               NetBIOS name cache
+  (On Windows 10/11 enable "NetBIOS over TCP/IP" in IPv4 -> Advanced ->
+   WINS tab if nbtstat shows nothing.)
+
+  nslookup www.google.com  ask the DNS server for the IP of a name
+  nslookup 8.8.8.8         reverse lookup (IP -> name)
+  nslookup -type=mx gmail.com   mail-server records
+
+  route print              show the routing table
+  route add 10.10.10.0 mask 255.255.255.0 192.168.1.1     (Administrator)
+  route delete 10.10.10.0
+
+  hostname                 name of this PC
+  getmac                   MAC addresses of all adapters
+
+  nmap (not built into Windows):
+    1. Download "Latest stable release self-installer" from https://nmap.org/download.html
+       and install it (it also installs the Zenmap GUI).
+    2. Open a NEW Command Prompt:
+         nmap -sn 192.168.1.0/24       ping-scan: which hosts are up
+         nmap 192.168.1.2              open ports on a host
+         nmap -sV 192.168.1.2          service/version detection
+         nmap -O 192.168.1.2           OS detection (Administrator)
+    Scan ONLY the lab network / your own machines.
+
+CONCLUSION
+  A small LAN was built, each host was given a unique IP address,
+  connectivity was verified with ping, and the Windows networking commands
+  were used to inspect addresses, routes, connections and name resolution.

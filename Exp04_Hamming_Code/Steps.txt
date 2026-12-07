@@ -1,0 +1,51 @@
+=====================================================================
+EXPERIMENT 4 : ERROR DETECTION AND CORRECTION FOR 7/8-BIT ASCII CODES
+               USING HAMMING CODE  (+ Wireshark capture, peer-to-peer)
+=====================================================================
+Files : HammingReceiver.cpp  (server, TCP port 5001)
+        HammingSender.cpp    (client)
+
+THEORY (short)
+  m data bits need r parity bits with 2^r >= m + r + 1.
+  7-bit ASCII -> r = 4 -> 11-bit codeword.  8-bit ASCII -> r = 4 -> 12 bits.
+  Parity bits at positions 1, 2, 4, 8 (even parity). Position numbering is
+  1..n from LEFT to RIGHT. The receiver recomputes the checks; the syndrome
+  (binary number made from the failed checks) is the position of the wrong
+  bit, which is flipped to correct it.
+
+STEPS (Windows)
+  1. Open a Command Prompt in this folder and compile:
+        g++ HammingReceiver.cpp -o HammingReceiver -lws2_32
+        g++ HammingSender.cpp -o HammingSender -lws2_32
+  2. Start Wireshark -> choose the interface
+        (one laptop: "Adapter for loopback traffic capture",
+         two laptops: "Wi-Fi" or "Ethernet")
+     Display filter:   tcp.port == 5001     -> start capture.
+  3. Window 1 (receiver laptop):   HammingReceiver
+  4. Window 2 (sender laptop):     HammingSender
+        - receiver IP : press Enter for 127.0.0.1, or type the receiver
+          laptop's IPv4 address (find it with ipconfig)
+        - 7 or 8 bit  : 7
+        - character   : A
+          (A = 65 = 1000001 -> codeword is printed)
+        - error bit   : 0   (no error)  -> receiver shows syndrome 0
+  5. Send another character, this time enter an error position, e.g. 6.
+     Receiver shows: syndrome = 6, "ERROR detected at bit position 6 ->
+     corrected", and still decodes the right character.
+  6. Repeat with 8-bit mode (run again and choose 8) and other characters.
+  7. Type  exit  in the sender.
+  8. Stop Wireshark. Observe:
+        - 3-way handshake (SYN, SYN-ACK, ACK) on port 5001
+        - packets with [PSH, ACK] carrying the codeword text
+        - right-click -> Follow -> TCP Stream: you will see the codewords
+          (e.g. 00100001001) and the receiver's ACK replies
+        - FIN packets at the end
+     Save the capture (File -> Save As) and take screenshots.
+
+SAMPLE (7-bit, character 'A')
+  Data bits 1000001 -> codeword 00100001001 (parity P1=0, P2=0, P4=0, P8=1)
+  Error at bit 6 -> sent 00100101001 -> receiver syndrome 6 -> corrected -> 'A'
+
+CONCLUSION
+  Hamming code detects and corrects any single-bit error in the 7/8-bit
+  ASCII codeword; the transmission was verified in Wireshark.

@@ -1,0 +1,90 @@
+=====================================================================
+EXPERIMENT 10 : DYNAMIC ROUTING DEPLOYMENT VIA RIP (RIPv2)
+=====================================================================
+(Done in Cisco Packet Tracer on Windows.)
+
+AIM
+  Configure RIP version 2 on three routers and verify end-to-end
+  connectivity between all LANs.
+
+TOPOLOGY AND ADDRESSES
+  Use EXACTLY the same topology and IP address table as Experiment 9
+  (3 routers in a triangle, each with a LAN, switch and PC):
+     LAN1 192.168.1.0/24 (R1 G0/0), LAN2 192.168.2.0/24 (R2 G0/0),
+     LAN3 192.168.3.0/24 (R3 G0/0)
+     R1-R2 10.0.0.0/30, R2-R3 10.0.0.4/30, R1-R3 10.0.0.8/30
+  Do STEP 1 and STEP 2 of Exp09_OSPF_Packet_Tracer\Steps.txt
+  (build + interface IPs), but do NOT configure OSPF.
+  (If you reuse the OSPF file, first remove OSPF on every router:
+       configure terminal
+       no router ospf 10 )
+
+---------------------------------------------------------------------
+STEP 3 : RIP CONFIGURATION
+---------------------------------------------------------------------
+  RIP "network" commands use CLASSFUL network addresses (no mask).
+
+R1(config):
+  router rip
+   version 2
+   no auto-summary
+   network 192.168.1.0
+   network 10.0.0.0
+   passive-interface g0/0
+   end
+  copy running-config startup-config
+
+R2(config):
+  router rip
+   version 2
+   no auto-summary
+   network 192.168.2.0
+   network 10.0.0.0
+   passive-interface g0/0
+   end
+  copy running-config startup-config
+
+R3(config):
+  router rip
+   version 2
+   no auto-summary
+   network 192.168.3.0
+   network 10.0.0.0
+   passive-interface g0/0
+   end
+  copy running-config startup-config
+
+  Wait about 30 seconds for the updates to spread.
+
+---------------------------------------------------------------------
+STEP 4 : VERIFY
+---------------------------------------------------------------------
+  show ip route              (routes marked "R", e.g. [120/1] =
+                              administrative distance 120 / hop count 1)
+  show ip route rip
+  show ip protocols          (version 2, update timer 30 s, networks)
+  show ip rip database
+  debug ip rip               (see updates being sent/received;
+                              stop with  undebug all )
+
+  PC1> ping 192.168.2.10     -> success
+  PC1> ping 192.168.3.10     -> success
+  PC1> tracert 192.168.3.10  -> R1 -> R3 (1 hop, lowest hop count)
+
+  FAILOVER TEST: R1(config)# interface g0/2  ->  shutdown
+  Wait up to ~3 minutes (RIP is slow to converge), then
+  PC1> tracert 192.168.3.10  -> now R1 -> R2 -> R3 (2 hops).
+  Bring it back:  no shutdown
+
+  Simulation mode -> filter RIP -> RIPv2 updates every 30 s sent to
+  224.0.0.9 (UDP port 520). Save as Exp10_RIP.pkt + screenshots.
+
+COMPARISON (write in journal)
+  RIP : distance-vector, metric = hop count (max 15), updates every 30 s,
+        slow convergence, AD = 120.
+  OSPF: link-state, metric = cost (bandwidth), event-driven updates,
+        fast convergence, AD = 110.
+
+CONCLUSION
+  RIPv2 learnt all remote networks using hop count and recovered from the
+  link failure, but it converged more slowly than OSPF.

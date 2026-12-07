@@ -1,0 +1,7 @@
+.DS_Store
+*.exe
+*.o
+*.out
+received_files/
+received_media/
+udp_received/

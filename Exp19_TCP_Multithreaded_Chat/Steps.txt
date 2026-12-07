@@ -1,0 +1,39 @@
+=====================================================================
+EXPERIMENT 19 : TCP BERKELEY SOCKETS - MULTITHREADED CHAT
+                + Wireshark capture in peer-to-peer mode
+=====================================================================
+Files : TcpChatServer.cpp (TCP port 5020)
+        TcpChatClient.cpp
+
+HOW IT WORKS
+  Server : main thread only accept()s; every client gets its OWN thread
+           (clientHandler function, started with CreateThread) that reads its messages and broadcasts them to
+           all other clients.
+  Client : two threads - the main thread sends what you type, a receiver
+           thread prints incoming messages at the same time.
+
+STEPS (Windows)
+  1. Command Prompt in this folder:   g++ TcpChatClient.cpp -o TcpChatClient -lws2_32
+                                      g++ TcpChatServer.cpp -o TcpChatServer -lws2_32
+  2. Wireshark -> loopback (one laptop) or Wi-Fi/Ethernet (several laptops),
+     filter:  tcp.port == 5020   -> start capture.
+  3. Window 1 / Laptop A :   TcpChatServer
+  4. Window 2 / Laptop B :   TcpChatClient       name: Alice
+     Window 3 / Laptop C :   TcpChatClient       name: Bob
+        server IP : Enter (127.0.0.1) or Laptop A's IPv4
+     (Open as many clients as you like - each one gets a new server thread.)
+  5. Type messages in any client; they appear in all the others at once,
+     and the server window logs everything incl. the handler thread number.
+  6. Type  /quit  in a client to leave; others see "*** Bob left the chat".
+     Ctrl + C stops the server.
+  7. Stop Wireshark. Observe:
+        - one separate TCP connection (3-way handshake) per client, each
+          with a different client port: Statistics -> Conversations -> TCP
+        - one message from Alice = 1 segment in, then N segments out
+          (one to every other client)
+        - Follow -> TCP Stream of each connection
+     Save capture + screenshots.
+
+CONCLUSION
+  A thread-per-client TCP server allowed many clients to chat
+  simultaneously; each client used its own TCP connection.

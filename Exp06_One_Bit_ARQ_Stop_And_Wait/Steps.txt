@@ -1,0 +1,41 @@
+=====================================================================
+EXPERIMENT 6 : ONE-BIT SLIDING WINDOW PROTOCOL (STOP-AND-WAIT ARQ)
+               (+ Wireshark capture, peer-to-peer)
+=====================================================================
+Files : StopWaitReceiver.cpp  (UDP port 5003)
+        StopWaitSender.cpp
+
+THEORY (short)
+  Sender window = receiver window = 1. Sequence numbers are 0 and 1 (one bit).
+  Sender sends one frame, starts a timer and waits for the ACK.
+  - ACK received          -> send next frame (sequence number toggles)
+  - timeout (frame lost or ACK lost) -> resend the same frame
+  Receiver discards a duplicate frame (same seq again) but ACKs it again.
+  UDP is used so every frame and ACK appears as ONE packet in Wireshark.
+
+STEPS (Windows)
+  1. Command Prompt in this folder:   g++ StopWaitReceiver.cpp -o StopWaitReceiver -lws2_32
+                                      g++ StopWaitSender.cpp -o StopWaitSender -lws2_32
+  2. Wireshark -> loopback adapter (one laptop) / Wi-Fi or Ethernet (two)
+     Filter:   udp.port == 5003      -> start capture.
+  3. Window 1 (receiver):   StopWaitReceiver
+        Frame numbers to LOSE : 2        (frame 2 is lost the first time)
+        ACKs to LOSE          : 4        (ACK of frame 4 is lost once)
+  4. Window 2 (sender)  :   StopWaitSender
+        receiver IP       : Enter (127.0.0.1) or receiver's IPv4
+        number of frames  : 6
+  5. Watch the output:
+        frame 2 -> receiver prints LOST -> sender TIMEOUT (2 s) -> RE-sent
+        frame 4 -> received, ACK LOST -> sender TIMEOUT -> RE-sent ->
+                   receiver says DUPLICATE, discards it and re-sends the ACK
+  6. Stop Wireshark. Observe:
+        - "FRAME n s ..." packets from sender port -> 5003 and "ACK s" back
+        - the 2-second gap before every retransmission
+          (View -> Time Display Format -> Seconds Since Previous Displayed Packet)
+        - the same frame appearing twice (retransmission)
+        - Statistics -> Flow Graph shows the stop-and-wait pattern
+     Save capture + screenshots.
+
+CONCLUSION
+  Stop-and-wait ARQ recovers lost frames and lost ACKs using a timer and a
+  1-bit sequence number, but only one frame is in transit at a time.

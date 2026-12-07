@@ -1,0 +1,44 @@
+=====================================================================
+EXPERIMENT 5 : ERROR DETECTION AND CORRECTION USING CRC
+               (+ Wireshark capture, peer-to-peer)
+=====================================================================
+Files : CRCReceiver.cpp  (server, TCP port 5002)
+        CRCSender.cpp    (client)
+
+THEORY (short)
+  Sender appends r zeros (r = degree of generator) to the data, divides by
+  the generator using modulo-2 (XOR) division and replaces the zeros with the
+  remainder (CRC). Receiver divides the whole codeword by the same generator:
+  remainder 0 -> no error, non-zero -> error detected.
+  For correction, the receiver tries flipping each bit; if exactly one flip
+  gives remainder 0, that single-bit error is corrected, otherwise it asks
+  for retransmission (NAK).
+
+STEPS (Windows)
+  1. Command Prompt in this folder:   g++ CRCReceiver.cpp -o CRCReceiver -lws2_32
+                                      g++ CRCSender.cpp -o CRCSender -lws2_32
+  2. Wireshark -> loopback adapter (one laptop) or Wi-Fi/Ethernet (two laptops)
+     Filter:   tcp.port == 5002     -> start capture.
+  3. Window 1 (receiver):   CRCReceiver
+  4. Window 2 (sender)  :   CRCSender
+        - receiver IP : Enter (127.0.0.1) or the receiver's IPv4 address
+        - data        : 1101011011
+        - generator   : press Enter (uses 1011)  or type e.g. 10011
+        - the modulo-2 division steps, CRC and codeword are printed
+        - error bit   : 0  -> receiver: remainder 000, NO ERROR
+  5. Send again with data 1001 and generator 1011, error bit 3
+        -> receiver: remainder non-zero, ERROR DETECTED, bit 3 corrected.
+  6. Try text data, e.g.  Hi  (converted to 8-bit ASCII). With a long
+     codeword the error may be detected but not uniquely located -> NAK.
+  7. exit in the sender. Stop Wireshark.
+  8. In Wireshark: Follow -> TCP Stream shows lines like
+        CRC 1011 1101011011100 B
+     and the receiver's ACK/NAK replies. Save capture + screenshots.
+
+WORKED EXAMPLE
+  Data 1101011011, generator 1011 (x^3 + x + 1):
+  1101011011000 / 1011 -> remainder 100 -> transmitted 1101011011100
+
+CONCLUSION
+  CRC detects all single-bit and burst errors shorter than r+1 bits; simple
+  single-bit errors in short codewords can also be corrected.

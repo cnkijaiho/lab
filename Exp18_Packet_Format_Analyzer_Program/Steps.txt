@@ -1,0 +1,52 @@
+=====================================================================
+EXPERIMENT 18 : PROGRAM TO ANALYZE PACKET FORMATS CAPTURED THROUGH
+                WIRESHARK FOR A WIRED NETWORK
+                1. Ethernet  2. IP  3. TCP  4. UDP
+=====================================================================
+File : PacketAnalyzer.cpp
+
+The program opens a capture file saved by Wireshark (.pcap format), reads
+the raw bytes of every packet and decodes the Ethernet, IPv4/IPv6, TCP and
+UDP header fields itself (it does not use Wireshark's decoding).
+
+STEPS (Windows)
+  1. Capture traffic on the WIRED network:
+       - Connect the laptop with a LAN cable.
+       - Wireshark -> double-click "Ethernet".
+       - Generate some traffic: open a web page, run
+            ping 8.8.8.8
+            nslookup www.google.com
+         (DNS = UDP, web = TCP, ping = ICMP).
+       - Stop after ~20 seconds.
+     (No cable? Capture on Wi-Fi - Windows shows it as Ethernet too.)
+  2. Save in pcap format (important!):
+       File -> Save As -> "Save as type" =
+            "Wireshark/tcpdump/... - pcap"
+       File name: capture.pcap  -> save it in THIS folder.
+     (A .pcapng file is detected and the program tells you to re-save.)
+  3. Command Prompt in this folder:
+        g++ PacketAnalyzer.cpp -o PacketAnalyzer
+        PacketAnalyzer capture.pcap          (first 20 packets)
+        PacketAnalyzer capture.pcap 100      (first 100 packets)
+     To save the output to a text file for the journal:
+        PacketAnalyzer capture.pcap 50 > analysis.txt
+        notepad analysis.txt
+  4. For each packet the program prints:
+       ETHERNET : destination MAC, source MAC, EtherType
+       IPv4     : version, header length, DSCP/ECN, total length, ID,
+                  DF/MF flags, fragment offset, TTL, protocol, checksum,
+                  source and destination IP
+       TCP      : ports, sequence no., ack no., header length, flags
+                  (SYN/ACK/PSH/FIN/RST/URG), window, checksum, urgent ptr,
+                  payload length
+       UDP      : ports, length, checksum, payload length
+     and at the end a summary (how many Ethernet/IP/TCP/UDP/ARP/ICMP).
+  5. Verify: pick packet number N in Wireshark (same number in the first
+     column) and check that every field matches the program's output.
+     Screenshot both.
+
+  A capture taken on the loopback adapter also works (link type NULL).
+
+CONCLUSION
+  The program parsed the binary pcap file and correctly decoded the
+  Ethernet, IP, TCP and UDP header fields, matching Wireshark.

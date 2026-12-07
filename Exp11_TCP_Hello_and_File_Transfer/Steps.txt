@@ -1,0 +1,64 @@
+=====================================================================
+EXPERIMENT 11 : TCP BERKELEY SOCKETS (wired / wireless)
+                (a) Say Hello to each other   (b) File transfer
+                + Wireshark capture in peer-to-peer mode
+=====================================================================
+Files : HelloServer.cpp, HelloClient.cpp   (TCP port 5010)
+        FileServer.cpp,  FileClient.cpp    (TCP port 5011)
+
+BERKELEY SOCKET PRIMITIVES (Winsock on Windows) USED IN THE CODE
+  WSAStartup()   initialise Winsock (Windows only)
+  socket()       create the socket          (server and client)
+  bind()         attach it to port 5010     (server)
+  listen()       wait for connections       (server)
+  accept()       accept one client          (server)
+  connect()      connect to the server      (client)
+  send()/recv()  exchange data              (both)
+  closesocket()  close the connection       (both)
+  WSACleanup()   release Winsock (Windows only)
+  HelloServer.cpp / HelloClient.cpp call these directly so you can see each step.
+
+First compile everything (Command Prompt in this folder):
+     g++ FileClient.cpp -o FileClient -lws2_32
+     g++ FileServer.cpp -o FileServer -lws2_32
+     g++ HelloClient.cpp -o HelloClient -lws2_32
+     g++ HelloServer.cpp -o HelloServer -lws2_32
+
+---------------------------------------------------------------------
+PART (a) : SAY HELLO
+---------------------------------------------------------------------
+  1. Wireshark -> loopback (one laptop) or Wi-Fi/Ethernet (two laptops),
+     filter:  tcp.port == 5010   -> start capture.
+  2. Window 1 / Laptop A :   HelloServer
+  3. Window 2 / Laptop B :   HelloClient
+        server IP: Enter for 127.0.0.1, or Laptop A's IPv4 (ipconfig)
+  4. Client sends "Hello Server! ..." and server replies "Hello Client! ...".
+     You can continue chatting turn by turn; type  bye  to finish.
+  5. Stop Wireshark. Identify:
+        SYN -> SYN,ACK -> ACK          (3-way handshake)
+        PSH,ACK packets with the hello text (see bottom "bytes" pane)
+        FIN,ACK ... ACK                (connection termination)
+     Right-click -> Follow -> TCP Stream (red = client, blue = server).
+     Statistics -> Flow Graph -> screenshot.
+
+---------------------------------------------------------------------
+PART (b) : FILE TRANSFER
+---------------------------------------------------------------------
+  1. Create a test file in this folder, e.g. sample.txt with some text
+     (or use any PDF / image).
+  2. Wireshark filter:  tcp.port == 5011   -> start capture.
+  3. Window 1 / Laptop A :   FileServer
+  4. Window 2 / Laptop B :   FileClient
+        server IP : Enter or Laptop A's IP
+        file path : sample.txt     (or full path, e.g. C:\Users\you\Desktop\a.pdf)
+     Or in one line:   FileClient 127.0.0.1 sample.txt
+  5. Server prints the saved path -> open received_files\sample.txt and
+     compare with the original. (Server keeps running for more files;
+     press Ctrl + C to stop it.)
+  6. In Wireshark: Follow TCP Stream shows the file name and contents;
+     Statistics -> Conversations -> TCP shows total bytes transferred.
+     Save capture + screenshots.
+
+CONCLUSION
+  TCP provided a reliable, connection-oriented byte stream: the hello
+  messages and the file were delivered complete and in order.

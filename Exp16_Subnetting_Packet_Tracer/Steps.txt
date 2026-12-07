@@ -1,0 +1,123 @@
+=====================================================================
+EXPERIMENT 16 : IMPLEMENT SUBNETTING AND TEST IP ADDRESSING SCHEMES
+                USING PACKET TRACER
+=====================================================================
+File : SubnetCalculator.cpp (helper to plan / check the subnets)
+
+AIM
+  Divide the network 192.168.10.0/24 into 4 equal subnets, build the
+  network in Packet Tracer and test the addressing.
+
+---------------------------------------------------------------------
+STEP 1 : CALCULATE (by hand and with the program)
+---------------------------------------------------------------------
+  g++ SubnetCalculator.cpp -o SubnetCalculator
+  SubnetCalculator
+     network : 192.168.10.0/24
+     choice  : 1  (number of subnets)
+     subnets : 4
+
+  4 subnets -> borrow 2 bits -> /26 -> mask 255.255.255.192
+  Block size 64, hosts per subnet 2^6 - 2 = 62
+
+  No  Network            First host       Last host        Broadcast
+  1   192.168.10.0/26    192.168.10.1     192.168.10.62    192.168.10.63
+  2   192.168.10.64/26   192.168.10.65    192.168.10.126   192.168.10.127
+  3   192.168.10.128/26  192.168.10.129   192.168.10.190   192.168.10.191
+  4   192.168.10.192/26  192.168.10.193   192.168.10.254   192.168.10.255
+
+  Use: Subnet 1 = LAN A, Subnet 2 = LAN B, Subnet 3 = LAN C,
+       Subnet 4 = link between the two routers.
+
+---------------------------------------------------------------------
+STEP 2 : TOPOLOGY
+---------------------------------------------------------------------
+   PC-A1,PC-A2 - SW-A - G0/0 [R1] G0/2 ---- G0/2 [R2] G0/0 - SW-C - PC-C1,PC-C2
+                              G0/1
+                               |
+                     PC-B1,PC-B2 - SW-B
+
+  Device  Interface  IP address       Mask               Gateway
+  R1      G0/0       192.168.10.1     255.255.255.192    -
+  R1      G0/1       192.168.10.65    255.255.255.192    -
+  R1      G0/2       192.168.10.193   255.255.255.192    -
+  R2      G0/2       192.168.10.194   255.255.255.192    -
+  R2      G0/0       192.168.10.129   255.255.255.192    -
+  PC-A1            192.168.10.2      255.255.255.192    192.168.10.1
+  PC-A2            192.168.10.3      255.255.255.192    192.168.10.1
+  PC-B1            192.168.10.66     255.255.255.192    192.168.10.65
+  PC-B2            192.168.10.67     255.255.255.192    192.168.10.65
+  PC-C1            192.168.10.130    255.255.255.192    192.168.10.129
+  PC-C2            192.168.10.131    255.255.255.192    192.168.10.129
+
+---------------------------------------------------------------------
+STEP 3 : BUILD IN PACKET TRACER
+---------------------------------------------------------------------
+  1. Drag 2 x 2911 routers, 3 x 2960 switches, 6 PCs.
+  2. Copper Straight-Through: PCs -> switch Fa ports, switch Gig0/1 -> router
+     G0/0 (SW-A to R1, SW-C to R2) and SW-B Gig0/1 -> R1 G0/1.
+     Copper Cross-Over: R1 G0/2 -> R2 G0/2.
+  3. PCs: Desktop -> IP Configuration -> Static -> values from the table.
+
+R1 (CLI):
+  enable
+  configure terminal
+  hostname R1
+  interface g0/0
+   ip address 192.168.10.1 255.255.255.192
+   no shutdown
+  interface g0/1
+   ip address 192.168.10.65 255.255.255.192
+   no shutdown
+  interface g0/2
+   ip address 192.168.10.193 255.255.255.192
+   no shutdown
+  exit
+  ip route 192.168.10.128 255.255.255.192 192.168.10.194
+  end
+  copy running-config startup-config
+
+R2 (CLI):
+  enable
+  configure terminal
+  hostname R2
+  interface g0/0
+   ip address 192.168.10.129 255.255.255.192
+   no shutdown
+  interface g0/2
+   ip address 192.168.10.194 255.255.255.192
+   no shutdown
+  exit
+  ip route 192.168.10.0 255.255.255.128 192.168.10.193
+  end
+  copy running-config startup-config
+  (192.168.10.0/25 is a summary of subnets 1 and 2.)
+
+---------------------------------------------------------------------
+STEP 4 : TEST THE ADDRESSING SCHEME
+---------------------------------------------------------------------
+  show ip interface brief   (on both routers, all used ports up/up)
+  show ip route             (C, L and S routes)
+
+  PC-A1> ping 192.168.10.3      same subnet       -> success
+  PC-A1> ping 192.168.10.66     subnet 2 via R1   -> success
+  PC-A1> ping 192.168.10.130    subnet 3 via R1,R2-> success
+  PC-A1> tracert 192.168.10.130
+  PC-A1> ping 192.168.10.63     broadcast address of subnet 1
+
+  ERROR TESTS (write the result, then undo):
+   a) Give PC-A2 the address 192.168.10.70 /26 (it belongs to subnet 2 but
+      is connected to LAN A) -> ping to its gateway fails.
+   b) Give PC-B1 the mask 255.255.255.0 -> it thinks 192.168.10.2 is local
+      and does not use the gateway -> ping fails.
+   c) Remove PC-C1's gateway -> PC-C1 can ping only inside its own subnet.
+   d) Try to give a PC the address 192.168.10.64 /26 -> Packet Tracer
+      reports it is a network address and refuses it.
+
+  Use the "Add Simple PDU" (envelope icon) and Simulation mode to watch the
+  packet travel. Save as Exp16_Subnetting.pkt + screenshots.
+
+CONCLUSION
+  The /24 network was divided into four /26 subnets of 62 hosts each,
+  routing between them worked, and wrong masks/addresses/gateways broke
+  connectivity exactly as predicted.

@@ -1,0 +1,40 @@
+=====================================================================
+EXPERIMENT 20 : UDP BERKELEY SOCKETS - MULTITHREADED CHAT
+                + Wireshark capture in peer-to-peer mode
+=====================================================================
+File : UdpChatPeer.cpp  (the same program runs on both peers - no server)
+
+HOW IT WORKS
+  Each peer opens a UDP socket (socket() + bind()) on its own port.
+  Thread 1 (receiver thread) : waits in recvfrom() and prints messages.
+  Thread 2 (main)            : reads the keyboard and sendto()s datagrams.
+  Because they are separate threads you can receive while typing.
+
+STEPS (Windows)
+  1. Command Prompt in this folder:   g++ UdpChatPeer.cpp -o UdpChatPeer -lws2_32
+  2. Wireshark -> loopback (one laptop) or Wi-Fi/Ethernet (two laptops),
+     filter:  udp.port == 6000 || udp.port == 6001 || udp.port == 6002
+     -> start capture.
+
+  ONE LAPTOP (two Command Prompt windows):
+     Window 1 :   UdpChatPeer 6001 127.0.0.1 6002      name: Alice
+     Window 2 :   UdpChatPeer 6002 127.0.0.1 6001      name: Bob
+
+  TWO LAPTOPS (A = 192.168.1.10, B = 192.168.1.20 - use your ipconfig IPs):
+     Laptop A :   UdpChatPeer 6000 192.168.1.20 6000
+     Laptop B :   UdpChatPeer 6000 192.168.1.10 6000
+     (Allow the program in the firewall prompt / see 00_READ_FIRST step 5.)
+
+  3. Type messages on either side - they appear on the other side.
+  4. /quit to exit.
+  5. Stop Wireshark. Observe:
+        - no handshake, no ACKs - each message is exactly ONE UDP datagram
+        - 8-byte UDP header: source port, destination port, length, checksum
+        - the text of the message in the bytes pane
+        - if a message is lost (rare), UDP does not resend it
+     Compare with the TCP chat capture (Exp 19). Save capture + screenshots.
+
+CONCLUSION
+  A connectionless, multithreaded peer-to-peer chat was implemented with UDP
+  sockets; Wireshark shows one datagram per message and no reliability
+  mechanism.

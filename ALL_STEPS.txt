@@ -1,0 +1,1857 @@
+=====================================================================
+  CN LAB EXPERIMENTS (C++) - ONE-TIME SETUP ON A WINDOWS LAPTOP (10 / 11)
+=====================================================================
+
+All programs are written in C++ and use Winsock2 (the Windows version of
+Berkeley sockets). Each experiment is in its own folder with its own
+Steps.txt. Every .cpp file is complete by itself - no extra header files.
+(The same code also compiles on Linux/macOS with g++, without -lws2_32.)
+
+---------------------------------------------------------------------
+STEP 1 : INSTALL THE g++ COMPILER (MinGW-w64 via MSYS2)  - recommended
+---------------------------------------------------------------------
+1. Download the installer from https://www.msys2.org  (msys2-x86_64-....exe)
+   and install it to the default folder C:\msys64
+2. When it finishes, an "MSYS2 UCRT64" window opens. Type this and press
+   Enter (answer Y when asked):
+        pacman -S mingw-w64-ucrt-x86_64-gcc
+3. Add the compiler to PATH:
+     Start -> type "environment" -> "Edit the system environment variables"
+     -> Environment Variables -> under "User variables" select Path -> Edit
+     -> New ->   C:\msys64\ucrt64\bin   -> OK, OK, OK.
+4. Open a NEW Command Prompt (Win + R -> cmd -> Enter) and check:
+        g++ --version
+   It must print a version number. If it says "not recognized", re-check
+   step 3 and open a new Command Prompt.
+
+Other compilers that also work:
+ - Code::Blocks (20.03 or newer, the "mingw-setup" installer):
+     Settings -> Compiler -> Linker settings -> Other linker options:  -lws2_32
+     Then open the .cpp file and press F9 (Build and run).
+ - Visual Studio (Desktop development with C++): create an empty console
+   project, add the .cpp file, press Ctrl + F5. ws2_32 is linked automatically.
+ - VS Code: install MSYS2 as above + the "C/C++" extension, then compile in
+   the VS Code terminal with the same g++ commands.
+
+---------------------------------------------------------------------
+STEP 2 : INSTALL WIRESHARK (for the packet-capture part)
+---------------------------------------------------------------------
+1. Download from https://www.wireshark.org/download.html -> "Windows x64 Installer".
+2. During installation it will ask to install Npcap -> say YES.
+3. In the Npcap installer TICK:
+      [x] "Support loopback traffic ("Npcap Loopback Adapter" will be created)"
+   This is needed to capture traffic when client and server run on the
+   SAME laptop (127.0.0.1).
+4. Restart the laptop after installation.
+
+---------------------------------------------------------------------
+STEP 3 : INSTALL CISCO PACKET TRACER (Exp 3, 9, 10, 16)
+---------------------------------------------------------------------
+1. Create a free account at https://www.netacad.com (Skills for All).
+2. Download Packet Tracer for Windows 64-bit and install it.
+3. Log in with the NetAcad account the first time you open it.
+
+---------------------------------------------------------------------
+STEP 4 : HOW TO COMPILE AND RUN ANY PROGRAM
+---------------------------------------------------------------------
+1. Copy the folder CN_Lab_Experiments_CPP to e.g. C:\CN_Lab
+2. Open the experiment folder in File Explorer, click in the address bar,
+   type  cmd  and press Enter -> a Command Prompt opens in that folder.
+   (Or: cd C:\CN_Lab\Exp04_Hamming_Code)
+3. Compile each .cpp file (the exact lines are in that folder's Steps.txt):
+      g++ HammingReceiver.cpp -o HammingReceiver -lws2_32
+      g++ HammingSender.cpp -o HammingSender -lws2_32
+   -lws2_32 links the Windows socket library. Without it you get errors like
+   "undefined reference to `__imp_WSAStartup'".
+   This creates HammingReceiver.exe and HammingSender.exe.
+4. Run by typing the program name:
+      HammingReceiver
+   (In PowerShell type  .\HammingReceiver  instead.)
+   For client/server programs open TWO Command Prompt windows
+   (one for server/receiver, one for client/sender).
+   ALWAYS START THE SERVER / RECEIVER FIRST.
+
+---------------------------------------------------------------------
+STEP 5 : "PEER TO PEER MODE" - TWO WAYS TO RUN NETWORK PROGRAMS
+---------------------------------------------------------------------
+MODE A : TWO LAPTOPS (real peer-to-peer, recommended for the practical)
+   1. Connect both laptops to the SAME Wi-Fi / hotspot, or join them with a
+      LAN cable / switch.
+   2. On the server laptop run   ipconfig   and note the "IPv4 Address"
+      of the Wi-Fi or Ethernet adapter, e.g. 192.168.1.5
+   3. Check the link from the client laptop:   ping 192.168.1.5
+      If ping fails, allow ping on the server laptop (Command Prompt as
+      Administrator):
+         netsh advfirewall firewall add rule name="Allow ICMPv4" protocol=icmpv4:8,any dir=in action=allow
+   4. When you run a server .exe the first time, Windows Defender Firewall
+      shows "Allow access?" -> tick BOTH Private and Public -> Allow access.
+      If you missed it, run once (as Administrator):
+         netsh advfirewall firewall add rule name="CN Lab TCP" dir=in action=allow protocol=TCP localport=5000-5030
+         netsh advfirewall firewall add rule name="CN Lab UDP" dir=in action=allow protocol=UDP localport=5000-6010
+   5. On the client laptop give the server's IP when the program asks, or
+      on the command line, e.g.   HammingSender 192.168.1.5
+      (Or turn the firewall off temporarily for the lab: Windows Security ->
+       Firewall & network protection -> Private network -> Off, and turn it
+       back ON afterwards.)
+
+MODE B : ONE LAPTOP (two Command Prompt windows)
+   Use IP 127.0.0.1 (just press Enter when the program asks for the IP).
+   In Wireshark capture on "Adapter for loopback traffic capture".
+
+---------------------------------------------------------------------
+STEP 6 : CAPTURING THE PACKETS IN WIRESHARK (all socket experiments)
+---------------------------------------------------------------------
+1. Open Wireshark (Run as administrator if no interfaces are listed).
+2. Double-click the interface:
+      - Two laptops on Wi-Fi  -> "Wi-Fi"
+      - Two laptops on cable  -> "Ethernet"
+      - One laptop            -> "Adapter for loopback traffic capture"
+3. In the green display-filter bar type the filter given in that
+   experiment's Steps.txt (e.g.  tcp.port == 5010 ) and press Enter.
+4. Start the server, then the client, do the experiment.
+5. Click the red square (Stop).
+6. Study: right-click a TCP packet -> Follow -> TCP Stream (shows the data),
+   Statistics -> Flow Graph (shows the arrows between the two peers),
+   Statistics -> Conversations.
+7. Save: File -> Save As -> name it e.g. Exp11_capture.pcapng
+   Take screenshots for your journal (packet list + details pane).
+
+---------------------------------------------------------------------
+PORT NUMBERS USED (use these in Wireshark filters)
+---------------------------------------------------------------------
+  Exp 04 Hamming code ............ TCP 5001
+  Exp 05 CRC ..................... TCP 5002
+  Exp 06 Stop-and-Wait ARQ ....... UDP 5003
+  Exp 07 Go-Back-N ............... UDP 5004
+  Exp 08 Selective Repeat ........ UDP 5005
+  Exp 11 Hello ................... TCP 5010
+  Exp 11 File transfer ........... TCP 5011
+  Exp 12 Arithmetic calculator ... TCP 5012
+  Exp 12 Trigonometry calculator . TCP 5013
+  Exp 13 Audio/Video transfer .... TCP 5014
+  Exp 14 UDP file transfer ....... UDP 5015
+  Exp 19 TCP multithreaded chat .. TCP 5020
+  Exp 20 UDP chat ................ UDP 6000-6002 (you choose)
+
+---------------------------------------------------------------------
+COMMON ERRORS
+---------------------------------------------------------------------
+ "'g++' is not recognized"        -> compiler not in PATH (see Step 1.3).
+ "undefined reference to __imp_WSAStartup" (or socket, connect ...)
+                                  -> you forgot  -lws2_32  at the end of the
+                                     g++ command.
+ "connect() ... failed"           -> server not started / wrong IP / firewall.
+ "bind() failed on port ..."      -> an old copy of the server is still running.
+                                     Close that window (or press Ctrl + C).
+ "Permission denied" when compiling -> the old .exe is still running; close it.
+ Program not found when you type its name -> you are in the wrong folder,
+                                     or (in PowerShell) type .\Name
+ Nothing in Wireshark on one laptop -> capture on the loopback adapter.
+
+---------------------------------------------------------------------
+FOLDER LIST
+---------------------------------------------------------------------
+ Exp01_Line_Encoding                      (program)
+ Exp02_Network_Setup_and_Commands         (hands-on, steps only)
+ Exp03_Switch_Router_Config_Packet_Tracer (Packet Tracer + IOS commands)
+ Exp04_Hamming_Code                       (program + Wireshark)
+ Exp05_CRC                                (program + Wireshark)
+ Exp06_One_Bit_ARQ_Stop_And_Wait          (program + Wireshark)
+ Exp07_Go_Back_N                          (program + Wireshark)
+ Exp08_Selective_Repeat                   (program + Wireshark)
+ Exp09_OSPF_Packet_Tracer                 (Packet Tracer + IOS commands)
+ Exp10_RIP_Packet_Tracer                  (Packet Tracer + IOS commands)
+ Exp11_TCP_Hello_and_File_Transfer        (program + Wireshark)
+ Exp12_TCP_Calculator                     (program + Wireshark)
+ Exp13_TCP_Audio_Video_Transfer           (program + Wireshark)
+ Exp14_UDP_File_Transfer                  (program + Wireshark)
+ Exp15_Wireshark_Packet_Format_Analysis   (Wireshark, steps only)
+ Exp16_Subnetting_Packet_Tracer           (Packet Tracer + helper program)
+ Exp17_DNS_Lookup                         (program)
+ Exp18_Packet_Format_Analyzer_Program     (program reads a Wireshark .pcap)
+ Exp19_TCP_Multithreaded_Chat             (program + Wireshark)
+ Exp20_UDP_Multithreaded_Chat             (program + Wireshark)
+
+ALL_STEPS.txt contains every Steps.txt joined together in one file.
+
+
+=====================================================================
+EXPERIMENT 1 : LINE ENCODING
+  (a) Unipolar NRZ, Polar NRZ, NRZ Inverted, Bipolar (AMI)
+  (b) Manchester and Differential Manchester
+=====================================================================
+File : LineEncoding.cpp
+
+AIM
+  To write a program that converts a binary data stream into the signal
+  levels of six line-coding schemes and draws the waveforms.
+
+STEPS (Windows)
+  1. Open Command Prompt in this folder
+     (File Explorer -> click address bar -> type cmd -> Enter).
+  2. Compile :   g++ LineEncoding.cpp -o LineEncoding
+  3. Run     :   LineEncoding
+  4. Enter a bit pattern, e.g.   10110010
+  5. The program prints, for each scheme, the voltage level of every bit and
+     an ASCII waveform (':' = bit boundary, '|' = transition).
+  6. Try a few more inputs (e.g. 00000000, 11111111, 01001110) and note how
+     NRZ-I / AMI / Manchester keep transitions for long runs.
+  7. Type  exit  to quit. Copy the output / take a screenshot for the journal.
+
+RULES USED (write in journal)
+  Unipolar NRZ : 1 = +V, 0 = 0 V
+  Polar NRZ-L  : 1 = +V, 0 = -V
+  NRZ-I        : 1 = change level, 0 = no change (starts from -V)
+  Bipolar AMI  : 0 = 0 V, 1 = alternately +V and -V
+  Manchester   : (IEEE 802.3) 1 = low->high in the middle, 0 = high->low
+  Diff. Manch. : always a mid-bit transition; 0 = extra transition at the
+                 start of the bit, 1 = no transition at the start
+
+SAMPLE OUTPUT (input 1011)
+  ==== 2. POLAR NRZ-L    (1=+V, 0=-V) ====
+  Levels : +V  -V  +V  +V
+  ...
+
+CONCLUSION
+  Manchester and Differential Manchester are self-clocking (a transition in
+  every bit) but need twice the bandwidth; AMI has no DC component; NRZ
+  schemes lose synchronisation on long runs of identical bits.
+
+
+=====================================================================
+EXPERIMENT 2 : SETTING UP A SMALL COMPUTER NETWORK + NETWORKING COMMANDS
+=====================================================================
+(No program - this is a hands-on experiment. All commands are for Windows.)
+(Doing it in Cisco Packet Tracer instead of real hardware? Follow
+ Steps_PacketTracer.txt in this folder.)
+
+AIM
+  Set up a small wired and wireless network of 2-4 computers using a
+  Hub/Switch/Access Point, assign unique IP addresses, test with ping, and
+  practise: ping, pathping, ipconfig, arp, netstat, nbtstat, nslookup,
+  route, tracert, nmap.
+
+REQUIREMENTS
+  2-4 Windows laptops/PCs, a switch or hub, straight-through Cat5e/Cat6 cables
+  (or RJ-45 connectors + crimping tool + LAN tester), a Wi-Fi router/access
+  point (or a mobile hotspot).
+
+---------------------------------------------------------------------
+PART A : LAN CARD (NIC) CHECK / INSTALLATION
+---------------------------------------------------------------------
+  1. Desktop PC: switch off, open the cabinet, insert the PCI/PCIe LAN card
+     in a free slot, screw it, close and boot. Laptops already have a NIC.
+  2. Win + X -> Device Manager -> "Network adapters": the Ethernet and Wi-Fi
+     adapters must appear without a yellow (!) mark. If there is one,
+     right-click -> Update driver.
+
+---------------------------------------------------------------------
+PART B : PREPARING A STRAIGHT-THROUGH CABLE (T-568B on both ends)
+---------------------------------------------------------------------
+  1. Strip ~2 cm of the outer jacket.
+  2. Untwist and arrange the wires (clip facing down, pins facing you, left
+     to right):
+        1 White-Orange   2 Orange   3 White-Green   4 Blue
+        5 White-Blue     6 Green    7 White-Brown   8 Brown
+  3. Cut evenly, push fully into the RJ-45 jack, crimp with the tool.
+  4. Repeat on the other end with the same order.
+  5. Test with the LAN tester: lights 1-8 must blink in the same order.
+  (Cross-over cable = T-568A on one end and T-568B on the other; used to join
+   two PCs directly without a switch. Modern NICs auto-detect either type.)
+
+---------------------------------------------------------------------
+PART C : WIRED NETWORK USING A SWITCH / HUB
+---------------------------------------------------------------------
+  1. Connect each PC to a switch port with a straight-through cable.
+     The port LED on the switch and the NIC must light up.
+  2. Assign a unique static IP on every PC:
+     Win + R -> ncpa.cpl -> right-click "Ethernet" -> Properties ->
+     "Internet Protocol Version 4 (TCP/IPv4)" -> Properties ->
+     "Use the following IP address":
+           PC1 : 192.168.1.1    mask 255.255.255.0
+           PC2 : 192.168.1.2    mask 255.255.255.0
+           PC3 : 192.168.1.3    mask 255.255.255.0
+           PC4 : 192.168.1.4    mask 255.255.255.0
+     (Gateway/DNS may be left blank for a lab LAN.)  OK -> Close.
+     Same thing from an Administrator Command Prompt:
+        netsh interface ip set address name="Ethernet" static 192.168.1.1 255.255.255.0
+  3. Allow ping through the Windows firewall (Administrator Command Prompt,
+     on every PC):
+        netsh advfirewall firewall add rule name="Allow ICMPv4" protocol=icmpv4:8,any dir=in action=allow
+  4. From PC1 :  ping 192.168.1.2      -> "Reply from 192.168.1.2 ..."
+  5. Hub vs Switch: with a hub every PC sees every frame (check in Wireshark),
+     with a switch only the destination PC receives unicast frames.
+
+---------------------------------------------------------------------
+PART D : WIRELESS NETWORK USING AN ACCESS POINT
+---------------------------------------------------------------------
+  1. Connect a laptop to the AP/router with a cable; open its web page
+     (usually http://192.168.0.1 or http://192.168.1.1, login printed on the
+     label).
+  2. Wireless settings: SSID = CN_LAB, Security = WPA2-PSK (AES),
+     password = your choice. Save.
+  3. LAN/DHCP settings: enable DHCP server, range 192.168.1.100-192.168.1.150.
+     Save and reboot the AP.
+  4. On each laptop: click the Wi-Fi icon -> CN_LAB -> Connect -> enter
+     password -> choose "Private" network.
+  5. ipconfig on each laptop -> note the IPv4 address given by DHCP.
+  6. ping each other's address.
+  (No AP? Settings -> Network & Internet -> Mobile hotspot -> On, and connect
+   the other laptops to that hotspot.)
+
+---------------------------------------------------------------------
+PART E : NETWORK COMMANDS (run each, write the output and meaning)
+---------------------------------------------------------------------
+  ipconfig                 IP address, mask, gateway of every adapter
+  ipconfig /all            + MAC (Physical Address), DHCP, DNS servers
+  ipconfig /release        give up DHCP address
+  ipconfig /renew          get a new DHCP address
+  ipconfig /flushdns       clear the DNS cache   (ipconfig /displaydns shows it)
+
+  ping 192.168.1.2         test reachability (4 echo requests, RTT, TTL)
+  ping -n 10 192.168.1.2   send 10 packets
+  ping -t 192.168.1.2      continuous ping (stop with Ctrl + C)
+  ping -l 1500 192.168.1.2 send 1500-byte packets
+  ping www.google.com      also shows DNS resolution
+
+  tracert www.google.com   list every router (hop) on the path
+  tracert -d 8.8.8.8       same, without name lookup (faster)
+  pathping www.google.com  tracert + packet-loss statistics per hop
+                           (takes ~1-2 minutes to finish)
+
+  arp -a                   ARP cache: IP address <-> MAC address table
+  arp -d *                 clear the ARP cache (Administrator)
+                           -> ping a PC again and arp -a to see it re-learnt
+
+  netstat -a               all active connections and listening ports
+  netstat -an              same, numeric addresses
+  netstat -ano             + the process ID (PID) owning each connection
+  netstat -e               Ethernet statistics (bytes, errors)
+  netstat -r               routing table
+  netstat -s               per-protocol statistics (IP, ICMP, TCP, UDP)
+
+  nbtstat -n               NetBIOS names registered on this PC
+  nbtstat -A 192.168.1.2   NetBIOS name table of a remote PC by IP
+  nbtstat -c               NetBIOS name cache
+  (On Windows 10/11 enable "NetBIOS over TCP/IP" in IPv4 -> Advanced ->
+   WINS tab if nbtstat shows nothing.)
+
+  nslookup www.google.com  ask the DNS server for the IP of a name
+  nslookup 8.8.8.8         reverse lookup (IP -> name)
+  nslookup -type=mx gmail.com   mail-server records
+
+  route print              show the routing table
+  route add 10.10.10.0 mask 255.255.255.0 192.168.1.1     (Administrator)
+  route delete 10.10.10.0
+
+  hostname                 name of this PC
+  getmac                   MAC addresses of all adapters
+
+  nmap (not built into Windows):
+    1. Download "Latest stable release self-installer" from https://nmap.org/download.html
+       and install it (it also installs the Zenmap GUI).
+    2. Open a NEW Command Prompt:
+         nmap -sn 192.168.1.0/24       ping-scan: which hosts are up
+         nmap 192.168.1.2              open ports on a host
+         nmap -sV 192.168.1.2          service/version detection
+         nmap -O 192.168.1.2           OS detection (Administrator)
+    Scan ONLY the lab network / your own machines.
+
+CONCLUSION
+  A small LAN was built, each host was given a unique IP address,
+  connectivity was verified with ping, and the Windows networking commands
+  were used to inspect addresses, routes, connections and name resolution.
+
+
+=====================================================================
+EXPERIMENT 2 (IN CISCO PACKET TRACER) :
+SETTING UP SMALL WIRED AND WIRELESS NETWORKS + NETWORKING COMMANDS
+=====================================================================
+(Tested on Packet Tracer 8.x for Windows. Save the file as Exp2_Network.pkt)
+
+AIM
+  Set up small wired and wireless networks of 2-4 computers using a Hub,
+  a Switch and an Access Point; install LAN cards; choose the correct
+  cables; configure the Access Point; assign unique IP addresses; test with
+  ping; and practise the networking commands.
+
+WHAT YOU WILL BUILD (one .pkt file, 5 parts)
+
+  PART A  Hub network          PART B  Switch network + Wireless (Access Point)
+                                                    Router R1 ---- DNS/Web Server
+  H1   H2   H3                 PC0  PC1  PC2  PC3      | G0/0      (PART E)
+   \   |   /                     \   |    |   /        |
+    [ Hub0 ]                      [  Switch0 (2960) ]--+
+  192.168.2.0/24                         |
+                                   [ AccessPoint0 ] ))) Laptop0  Laptop1
+                                    192.168.1.0/24
+
+  PART C  Direct PC-to-PC (cross-over cable):  X1 ------ X2   192.168.3.0/24
+
+ADDRESS TABLE (write this in your journal)
+  Device      Interface        IP address       Mask            Gateway       DNS
+  H1          FastEthernet0    192.168.2.1      255.255.255.0   -             -
+  H2          FastEthernet0    192.168.2.2      255.255.255.0   -             -
+  H3          FastEthernet0    192.168.2.3      255.255.255.0   -             -
+  PC0         FastEthernet0    192.168.1.10     255.255.255.0   192.168.1.1   10.0.0.10
+  PC1         FastEthernet0    192.168.1.11     255.255.255.0   192.168.1.1   10.0.0.10
+  PC2         FastEthernet0    192.168.1.12     255.255.255.0   192.168.1.1   10.0.0.10
+  PC3         FastEthernet0    192.168.1.13     255.255.255.0   192.168.1.1   10.0.0.10
+  Laptop0     Wireless0        192.168.1.20     255.255.255.0   192.168.1.1   10.0.0.10
+  Laptop1     Wireless0        192.168.1.21     255.255.255.0   192.168.1.1   10.0.0.10
+  X1          FastEthernet0    192.168.3.1      255.255.255.0   -             -
+  X2          FastEthernet0    192.168.3.2      255.255.255.0   -             -
+  R1          G0/0             192.168.1.1      255.255.255.0   -             -
+  R1          G0/1             10.0.0.1         255.255.255.0   -             -
+  Server0     FastEthernet0    10.0.0.10        255.255.255.0   10.0.0.1      10.0.0.10
+
+  Wireless settings:  SSID = CN_LAB   Security = WPA2-PSK   Encryption = AES
+                      Pass phrase = cnlab1234
+
+HOW TO SET A STATIC IP ON ANY PC / LAPTOP / SERVER IN PACKET TRACER
+  Click the device -> Desktop tab -> IP Configuration -> select "Static" ->
+  type IPv4 Address, Subnet Mask, Default Gateway, DNS Server -> close the window
+  (Packet Tracer saves it immediately).
+
+=====================================================================
+PART A : WIRED NETWORK WITH A HUB (3 computers)
+=====================================================================
+  1. Bottom-left device box -> Network Devices -> Hubs -> drag "PT-Hub" (Hub0).
+  2. End Devices -> drag 3 x "PC". Rename them H1, H2, H3
+     (click the PC -> Config tab -> Display Name).
+  3. Connections (lightning icon) -> "Copper Straight-Through" (solid black
+     line) -> click H1 -> FastEthernet0 -> click Hub0 -> Port 0.
+     Same for H2 -> Port 1, H3 -> Port 2.
+     WHY straight-through? PC and hub are DIFFERENT types of device.
+  4. Give H1, H2, H3 the IPs from the table (no gateway needed).
+  5. Wait until the link dots turn green.
+  6. H1 -> Desktop -> Command Prompt:
+        C:\> ping 192.168.2.2
+     Expected:
+        Reply from 192.168.2.2: bytes=32 time<1ms TTL=128   (x4)
+        Packets: Sent = 4, Received = 4, Lost = 0 (0% loss)
+
+  OBSERVE HUB BEHAVIOUR (Simulation mode)
+  7. Bottom-right: click "Simulation" (stop-watch icon).
+     In "Event List Filters" -> Edit Filters -> keep only ICMP (and ARP).
+  8. Click the closed-envelope icon "Add Simple PDU" on the right toolbar,
+     click H1 then H2.
+  9. Press "Capture/Forward" step by step:
+     the hub copies the frame to BOTH H2 and H3. H3 rejects it (red X)
+     because the destination is not H3. -> A hub is a Layer-1 device that
+     floods every frame to all ports (one collision domain).
+ 10. Click "Realtime" to go back.
+
+=====================================================================
+PART B : WIRED NETWORK WITH A SWITCH (4 computers)
+=====================================================================
+  1. Network Devices -> Switches -> drag a "2960" (Switch0).
+  2. Drag 4 PCs: PC0, PC1, PC2, PC3.
+  3. Copper Straight-Through:
+        PC0 FastEthernet0 -> Switch0 Fa0/1
+        PC1 FastEthernet0 -> Switch0 Fa0/2
+        PC2 FastEthernet0 -> Switch0 Fa0/3
+        PC3 FastEthernet0 -> Switch0 Fa0/4
+     (Links are orange for ~30 s while the switch port starts, then green.)
+  4. Give PC0-PC3 the IPs from the table (gateway 192.168.1.1, DNS 10.0.0.10).
+  5. PC0 -> Command Prompt:   ping 192.168.1.13     -> 4 replies.
+  6. Simulation mode, Add Simple PDU PC0 -> PC2 two times:
+       1st time: the ARP broadcast goes to all PCs, then the ICMP goes
+                 only to PC2 (switch has learnt the MAC address).
+       2nd time: the frame goes ONLY to PC2.
+     -> A switch is a Layer-2 device; it forwards using its MAC table.
+  7. Switch0 -> CLI tab ->  press Enter, then:
+        Switch> enable
+        Switch# show mac address-table
+     You see each PC's MAC address against Fa0/1 ... Fa0/4.
+
+=====================================================================
+INSTALLATION OF LAN CARDS (do this on Laptop0 and Laptop1 in PART C)
+=====================================================================
+  A laptop in Packet Tracer comes with a WIRED card. To make it wireless:
+  1. Drag 2 x "Laptop" (End Devices) -> Laptop0, Laptop1.
+  2. Click Laptop0 -> Physical tab.
+  3. Click the POWER BUTTON on the laptop picture (the green light goes off).
+     Hardware can only be changed when the power is OFF.
+  4. Drag the existing card "PT-LAPTOP-NM-1CFE" (Fast Ethernet card) from
+     the laptop's side slot to the module list on the left to REMOVE it.
+  5. From the module list choose "WPC300N" (Linksys wireless N card) and
+     drag it into the EMPTY slot.
+  6. Click the power button again to switch the laptop ON.
+  7. Repeat for Laptop1.
+  (For a desktop PC the same way: Physical tab -> power off -> the default
+   card is PT-PC-NM-1CFE; a wireless card for a PC is "WMP300N".)
+  Write in the journal: module name, type (Fast Ethernet / 802.11n wireless).
+
+=====================================================================
+PART C : WIRELESS NETWORK USING AN ACCESS POINT
+=====================================================================
+  1. Network Devices -> Wireless Devices -> drag "AccessPoint-PT" (AccessPoint0).
+  2. Copper Straight-Through: AccessPoint0 Port 0 -> Switch0 Fa0/5.
+     (This puts the wireless laptops in the SAME LAN as PC0-PC3.)
+  3. CONFIGURE THE ACCESS POINT:
+     AccessPoint0 -> Config tab -> Port 1 (the wireless port):
+        Port Status    : On
+        SSID           : CN_LAB
+        Authentication : WPA2-PSK
+        PSK Pass Phrase: cnlab1234
+        Encryption Type: AES
+     (Channel can stay at the default.)
+  4. CONNECT THE LAPTOPS:
+     Laptop0 -> Config tab -> Wireless0:
+        SSID           : CN_LAB
+        Authentication : WPA2-PSK
+        PSK Pass Phrase: cnlab1234
+        Encryption Type: AES
+        IP Configuration: Static -> 192.168.1.20 / 255.255.255.0
+     Laptop0 -> Config tab -> Settings (GLOBAL): Gateway 192.168.1.1,
+        DNS Server 10.0.0.10
+     A dashed wireless line appears between the laptop and the AP.
+     Repeat for Laptop1 with 192.168.1.21.
+     (Other way: Laptop -> Desktop -> PC Wireless -> Connect tab -> select
+      CN_LAB -> Connect -> enter the pass phrase.)
+  5. Test:
+        Laptop0> ping 192.168.1.21     (wireless -> wireless)
+        Laptop0> ping 192.168.1.10     (wireless -> wired PC0)
+        PC3>     ping 192.168.1.20     (wired -> wireless)
+     All must give replies.
+  6. Security test: change Laptop1's pass phrase to a wrong one -> the
+     wireless line disappears and ping fails. Put the right one back.
+
+=====================================================================
+PART D : PREPARATION OF CABLES - DIRECT PC-TO-PC (cross-over)
+=====================================================================
+  1. Drag 2 PCs: X1, X2. IPs 192.168.3.1 and 192.168.3.2 /24.
+  2. First try "Copper Straight-Through" between X1 and X2:
+     the link stays RED (down) - two SAME devices need a cross-over cable.
+     Delete it (X / Delete tool).
+  3. Use "Copper Cross-Over" (dashed black line) X1 FastEthernet0 ->
+     X2 FastEthernet0 -> the link turns green.
+  4. X1> ping 192.168.3.2  -> replies.
+
+  CABLE RULES (journal):
+   Straight-through (T-568B both ends): PC-Switch, PC-Hub, Switch-Router,
+                                        AP-Switch
+   Cross-over (T-568A one end, T-568B other): PC-PC, Switch-Switch,
+                                        Hub-Hub, Router-Router, PC-Router
+   T-568B order: W-Orange, Orange, W-Green, Blue, W-Blue, Green, W-Brown, Brown
+   T-568A order: W-Green, Green, W-Orange, Blue, W-Blue, Orange, W-Brown, Brown
+   (In a real lab you crimp RJ-45 connectors in this order and check with a
+    LAN tester - see Steps.txt Part B.)
+
+=====================================================================
+PART E : ROUTER + DNS SERVER (needed for tracert and nslookup)
+=====================================================================
+  1. Network Devices -> Routers -> "2911" (R1).
+     End Devices -> "Server" (Server0).
+  2. Copper Straight-Through: R1 GigabitEthernet0/0 -> Switch0 Gig0/1
+     Copper Cross-Over      : R1 GigabitEthernet0/1 -> Server0 FastEthernet0
+  3. R1 -> CLI tab (answer "no" to the initial dialog):
+        Router> enable
+        Router# configure terminal
+        Router(config)# hostname R1
+        R1(config)# interface g0/0
+        R1(config-if)# ip address 192.168.1.1 255.255.255.0
+        R1(config-if)# no shutdown
+        R1(config-if)# interface g0/1
+        R1(config-if)# ip address 10.0.0.1 255.255.255.0
+        R1(config-if)# no shutdown
+        R1(config-if)# end
+        R1# copy running-config startup-config
+  4. Server0 -> Desktop -> IP Configuration -> Static:
+        10.0.0.10 / 255.255.255.0 / gateway 10.0.0.1 / DNS 10.0.0.10
+  5. Server0 -> Services tab -> DNS:
+        DNS Service : On
+        Name: www.cnlab.com   Type: A Record   Address: 10.0.0.10  -> Add
+     Services -> HTTP: keep On (default web page).
+  6. Test from PC0:
+        ping 10.0.0.10              -> replies (TTL=127, one router crossed)
+        nslookup www.cnlab.com      -> Server: 10.0.0.10, Address: 10.0.0.10
+        ping www.cnlab.com          -> name resolved and replies
+     PC0 -> Desktop -> Web Browser -> http://www.cnlab.com  -> page opens.
+
+=====================================================================
+PART F : NETWORKING COMMANDS (run in PC0 / Laptop0 -> Desktop -> Command Prompt)
+=====================================================================
+  Type  ?  (or help) to see every command Packet Tracer supports.
+
+  COMMAND                  WHAT TO NOTE IN THE OUTPUT
+  ipconfig                 IPv4 address, subnet mask, default gateway
+  ipconfig /all            + Physical Address (MAC), DNS server, DHCP off
+  ping 192.168.1.11        4 replies, time, TTL=128 (same LAN)
+  ping -n 10 192.168.1.20  10 echo requests to the wireless laptop
+  ping 10.0.0.10           TTL=127 (one router on the path)
+  arp -a                   IP <-> MAC table of hosts you pinged
+  arp -d                   clears the table; ping again, then arp -a
+  tracert 10.0.0.10        hop 1 = 192.168.1.1 (R1), hop 2 = 10.0.0.10
+  nslookup www.cnlab.com   name -> IP using DNS server 10.0.0.10
+  netstat                  active connections (open the Web Browser to
+                           www.cnlab.com first, then run it -> TCP port 80)
+
+  Router / switch commands (CLI tab):
+  R1# show ip interface brief   interface IPs and up/up status
+  R1# show ip route             C/L routes for 192.168.1.0 and 10.0.0.0
+  R1# show arp                  router's ARP table
+  Switch# show mac address-table
+  Switch# show interfaces status
+
+  NOT AVAILABLE in Packet Tracer - run these on your real Windows laptop
+  (Command Prompt) and write their output too (details in Steps.txt Part E):
+      pathping www.google.com     route print      nbtstat -n
+      nslookup www.google.com     netstat -an      nmap -sn 192.168.1.0/24
+
+=====================================================================
+OBSERVATION TABLE (fill from your simulation)
+=====================================================================
+  Source    Destination     Medium              Result   Time   TTL
+  H1        H2 (hub)        wired               ______   ____   ___
+  PC0       PC3 (switch)    wired               ______   ____   ___
+  Laptop0   Laptop1         wireless            ______   ____   ___
+  Laptop0   PC0             wireless -> wired   ______   ____   ___
+  X1        X2              cross-over cable    ______   ____   ___
+  PC0       Server0         via router R1       ______   ____   ___
+
+  Hub vs Switch:
+   - Hub  : Layer 1, floods every frame to all ports, one collision domain.
+   - Switch: Layer 2, learns MAC addresses, sends frame only to the
+             destination port, each port is its own collision domain.
+
+SAVE
+  File -> Save As -> Exp2_Network.pkt. Take screenshots of: the whole
+  topology, AP Port 1 settings, Laptop Physical tab with the WPC300N card,
+  each ping / ipconfig / arp / tracert / nslookup output, and the
+  Simulation-mode hub flooding.
+
+CONCLUSION
+  Wired networks were built with a hub and a switch, a wireless network
+  was built with an access point using WPA2 security, wireless LAN cards
+  were installed in the laptops, correct cable types were chosen, every
+  host was given a unique IP address and connectivity was verified with
+  ping and other networking commands.
+
+
+=====================================================================
+EXPERIMENT 3 : SWITCH AND ROUTER CONFIGURATION USING CISCO PACKET TRACER
+               AND SWITCH PORT ASSIGNMENT (VLANs)
+=====================================================================
+(No C++ program - done in Cisco Packet Tracer on Windows.)
+
+AIM
+  Configure a Cisco switch and router (hostname, passwords, interfaces),
+  assign switch ports to VLANs, and route between the VLANs.
+
+TOPOLOGY
+                        [R1 - 2911 Router]
+                             Gig0/0  (trunk, router-on-a-stick)
+                               |
+                             Gig0/1
+                        [SW1 - 2960 Switch]
+              Fa0/1     Fa0/2         Fa0/3     Fa0/4
+               |          |             |          |
+              PC0        PC1           PC2        PC3
+           <---- VLAN 10 (SALES) ---> <--- VLAN 20 (HR) --->
+
+ADDRESS TABLE
+  Device        Interface    IP address       Mask            Gateway
+  R1            G0/0.10      192.168.10.1     255.255.255.0   -
+  R1            G0/0.20      192.168.20.1     255.255.255.0   -
+  PC0           NIC          192.168.10.2     255.255.255.0   192.168.10.1
+  PC1           NIC          192.168.10.3     255.255.255.0   192.168.10.1
+  PC2           NIC          192.168.20.2     255.255.255.0   192.168.20.1
+  PC3           NIC          192.168.20.3     255.255.255.0   192.168.20.1
+
+---------------------------------------------------------------------
+STEP 1 : BUILD THE TOPOLOGY
+---------------------------------------------------------------------
+  1. Open Cisco Packet Tracer.
+  2. Bottom-left device bar: Network Devices -> Routers -> drag a 2911.
+     Network Devices -> Switches -> drag a 2960.
+     End Devices -> drag 4 PCs.
+  3. Connections (lightning icon) -> "Copper Straight-Through":
+        PC0 FastEthernet0 -> SW1 Fa0/1
+        PC1 FastEthernet0 -> SW1 Fa0/2
+        PC2 FastEthernet0 -> SW1 Fa0/3
+        PC3 FastEthernet0 -> SW1 Fa0/4
+        SW1 Gig0/1        -> R1 Gig0/0
+  4. Options -> Preferences -> tick "Always Show Port Labels in Logical Workspace".
+
+---------------------------------------------------------------------
+STEP 2 : CONFIGURE THE PCs
+---------------------------------------------------------------------
+  Click PC0 -> Desktop -> IP Configuration -> Static ->
+     IPv4 192.168.10.2, Subnet 255.255.255.0, Gateway 192.168.10.1
+  Repeat for PC1, PC2, PC3 using the address table.
+
+---------------------------------------------------------------------
+STEP 3 : CONFIGURE THE SWITCH  (click SW1 -> CLI tab)
+---------------------------------------------------------------------
+  (Press Enter. If asked "initial configuration dialog?" type  no )
+
+Switch> enable
+Switch# configure terminal
+Switch(config)# hostname SW1
+SW1(config)# enable secret class
+SW1(config)# line console 0
+SW1(config-line)# password cisco
+SW1(config-line)# login
+SW1(config-line)# exit
+SW1(config)# banner motd #Authorized access only#
+SW1(config)# no ip domain-lookup
+
+! ---- create VLANs ----
+SW1(config)# vlan 10
+SW1(config-vlan)# name SALES
+SW1(config-vlan)# vlan 20
+SW1(config-vlan)# name HR
+SW1(config-vlan)# exit
+
+! ---- switch port assignment ----
+SW1(config)# interface range fa0/1 - 2
+SW1(config-if-range)# switchport mode access
+SW1(config-if-range)# switchport access vlan 10
+SW1(config-if-range)# exit
+SW1(config)# interface range fa0/3 - 4
+SW1(config-if-range)# switchport mode access
+SW1(config-if-range)# switchport access vlan 20
+SW1(config-if-range)# exit
+
+! ---- trunk to the router ----
+SW1(config)# interface gig0/1
+SW1(config-if)# switchport mode trunk
+SW1(config-if)# exit
+
+! ---- (optional) port security on fa0/1 ----
+SW1(config)# interface fa0/1
+SW1(config-if)# switchport port-security
+SW1(config-if)# switchport port-security maximum 1
+SW1(config-if)# switchport port-security mac-address sticky
+SW1(config-if)# switchport port-security violation shutdown
+SW1(config-if)# end
+SW1# copy running-config startup-config      (press Enter)
+
+---------------------------------------------------------------------
+STEP 4 : CONFIGURE THE ROUTER  (click R1 -> CLI tab)
+---------------------------------------------------------------------
+Router> enable
+Router# configure terminal
+Router(config)# hostname R1
+R1(config)# enable secret class
+R1(config)# line console 0
+R1(config-line)# password cisco
+R1(config-line)# login
+R1(config-line)# exit
+R1(config)# service password-encryption
+R1(config)# no ip domain-lookup
+
+R1(config)# interface gig0/0
+R1(config-if)# no shutdown
+R1(config-if)# exit
+
+R1(config)# interface gig0/0.10
+R1(config-subif)# encapsulation dot1Q 10
+R1(config-subif)# ip address 192.168.10.1 255.255.255.0
+R1(config-subif)# exit
+
+R1(config)# interface gig0/0.20
+R1(config-subif)# encapsulation dot1Q 20
+R1(config-subif)# ip address 192.168.20.1 255.255.255.0
+R1(config-subif)# end
+R1# copy running-config startup-config
+
+---------------------------------------------------------------------
+STEP 5 : VERIFY
+---------------------------------------------------------------------
+  On SW1 :  show vlan brief            (Fa0/1-2 in VLAN 10, Fa0/3-4 in VLAN 20)
+            show interfaces trunk      (Gig0/1 trunking)
+            show mac address-table
+            show port-security interface fa0/1
+            show running-config
+  On R1  :  show ip interface brief    (G0/0, G0/0.10, G0/0.20 up/up)
+            show ip route              (two "C" connected networks)
+  On PCs (Desktop -> Command Prompt):
+            PC0> ping 192.168.10.3     same VLAN   -> success
+            PC0> ping 192.168.10.1     gateway     -> success
+            PC0> ping 192.168.20.2     other VLAN  -> success (routed by R1)
+            PC0> tracert 192.168.20.2  shows hop through 192.168.10.1
+  (The first ping may show 1-2 "Request timed out" while ARP resolves.)
+  Simulation mode (bottom-right) -> Play: watch the 802.1Q-tagged frames
+  on the trunk and the untagged frames on the access ports.
+
+  Save: File -> Save As -> Exp3_VLAN.pkt  and take screenshots.
+
+CONCLUSION
+  Ports Fa0/1-2 were assigned to VLAN 10 and Fa0/3-4 to VLAN 20. Hosts in the
+  same VLAN communicate through the switch; hosts in different VLANs
+  communicate only through the router sub-interfaces (inter-VLAN routing).
+
+
+=====================================================================
+EXPERIMENT 4 : ERROR DETECTION AND CORRECTION FOR 7/8-BIT ASCII CODES
+               USING HAMMING CODE  (+ Wireshark capture, peer-to-peer)
+=====================================================================
+Files : HammingReceiver.cpp  (server, TCP port 5001)
+        HammingSender.cpp    (client)
+
+THEORY (short)
+  m data bits need r parity bits with 2^r >= m + r + 1.
+  7-bit ASCII -> r = 4 -> 11-bit codeword.  8-bit ASCII -> r = 4 -> 12 bits.
+  Parity bits at positions 1, 2, 4, 8 (even parity). Position numbering is
+  1..n from LEFT to RIGHT. The receiver recomputes the checks; the syndrome
+  (binary number made from the failed checks) is the position of the wrong
+  bit, which is flipped to correct it.
+
+STEPS (Windows)
+  1. Open a Command Prompt in this folder and compile:
+        g++ HammingReceiver.cpp -o HammingReceiver -lws2_32
+        g++ HammingSender.cpp -o HammingSender -lws2_32
+  2. Start Wireshark -> choose the interface
+        (one laptop: "Adapter for loopback traffic capture",
+         two laptops: "Wi-Fi" or "Ethernet")
+     Display filter:   tcp.port == 5001     -> start capture.
+  3. Window 1 (receiver laptop):   HammingReceiver
+  4. Window 2 (sender laptop):     HammingSender
+        - receiver IP : press Enter for 127.0.0.1, or type the receiver
+          laptop's IPv4 address (find it with ipconfig)
+        - 7 or 8 bit  : 7
+        - character   : A
+          (A = 65 = 1000001 -> codeword is printed)
+        - error bit   : 0   (no error)  -> receiver shows syndrome 0
+  5. Send another character, this time enter an error position, e.g. 6.
+     Receiver shows: syndrome = 6, "ERROR detected at bit position 6 ->
+     corrected", and still decodes the right character.
+  6. Repeat with 8-bit mode (run again and choose 8) and other characters.
+  7. Type  exit  in the sender.
+  8. Stop Wireshark. Observe:
+        - 3-way handshake (SYN, SYN-ACK, ACK) on port 5001
+        - packets with [PSH, ACK] carrying the codeword text
+        - right-click -> Follow -> TCP Stream: you will see the codewords
+          (e.g. 00100001001) and the receiver's ACK replies
+        - FIN packets at the end
+     Save the capture (File -> Save As) and take screenshots.
+
+SAMPLE (7-bit, character 'A')
+  Data bits 1000001 -> codeword 00100001001 (parity P1=0, P2=0, P4=0, P8=1)
+  Error at bit 6 -> sent 00100101001 -> receiver syndrome 6 -> corrected -> 'A'
+
+CONCLUSION
+  Hamming code detects and corrects any single-bit error in the 7/8-bit
+  ASCII codeword; the transmission was verified in Wireshark.
+
+
+=====================================================================
+EXPERIMENT 5 : ERROR DETECTION AND CORRECTION USING CRC
+               (+ Wireshark capture, peer-to-peer)
+=====================================================================
+Files : CRCReceiver.cpp  (server, TCP port 5002)
+        CRCSender.cpp    (client)
+
+THEORY (short)
+  Sender appends r zeros (r = degree of generator) to the data, divides by
+  the generator using modulo-2 (XOR) division and replaces the zeros with the
+  remainder (CRC). Receiver divides the whole codeword by the same generator:
+  remainder 0 -> no error, non-zero -> error detected.
+  For correction, the receiver tries flipping each bit; if exactly one flip
+  gives remainder 0, that single-bit error is corrected, otherwise it asks
+  for retransmission (NAK).
+
+STEPS (Windows)
+  1. Command Prompt in this folder:   g++ CRCReceiver.cpp -o CRCReceiver -lws2_32
+                                      g++ CRCSender.cpp -o CRCSender -lws2_32
+  2. Wireshark -> loopback adapter (one laptop) or Wi-Fi/Ethernet (two laptops)
+     Filter:   tcp.port == 5002     -> start capture.
+  3. Window 1 (receiver):   CRCReceiver
+  4. Window 2 (sender)  :   CRCSender
+        - receiver IP : Enter (127.0.0.1) or the receiver's IPv4 address
+        - data        : 1101011011
+        - generator   : press Enter (uses 1011)  or type e.g. 10011
+        - the modulo-2 division steps, CRC and codeword are printed
+        - error bit   : 0  -> receiver: remainder 000, NO ERROR
+  5. Send again with data 1001 and generator 1011, error bit 3
+        -> receiver: remainder non-zero, ERROR DETECTED, bit 3 corrected.
+  6. Try text data, e.g.  Hi  (converted to 8-bit ASCII). With a long
+     codeword the error may be detected but not uniquely located -> NAK.
+  7. exit in the sender. Stop Wireshark.
+  8. In Wireshark: Follow -> TCP Stream shows lines like
+        CRC 1011 1101011011100 B
+     and the receiver's ACK/NAK replies. Save capture + screenshots.
+
+WORKED EXAMPLE
+  Data 1101011011, generator 1011 (x^3 + x + 1):
+  1101011011000 / 1011 -> remainder 100 -> transmitted 1101011011100
+
+CONCLUSION
+  CRC detects all single-bit and burst errors shorter than r+1 bits; simple
+  single-bit errors in short codewords can also be corrected.
+
+
+=====================================================================
+EXPERIMENT 6 : ONE-BIT SLIDING WINDOW PROTOCOL (STOP-AND-WAIT ARQ)
+               (+ Wireshark capture, peer-to-peer)
+=====================================================================
+Files : StopWaitReceiver.cpp  (UDP port 5003)
+        StopWaitSender.cpp
+
+THEORY (short)
+  Sender window = receiver window = 1. Sequence numbers are 0 and 1 (one bit).
+  Sender sends one frame, starts a timer and waits for the ACK.
+  - ACK received          -> send next frame (sequence number toggles)
+  - timeout (frame lost or ACK lost) -> resend the same frame
+  Receiver discards a duplicate frame (same seq again) but ACKs it again.
+  UDP is used so every frame and ACK appears as ONE packet in Wireshark.
+
+STEPS (Windows)
+  1. Command Prompt in this folder:   g++ StopWaitReceiver.cpp -o StopWaitReceiver -lws2_32
+                                      g++ StopWaitSender.cpp -o StopWaitSender -lws2_32
+  2. Wireshark -> loopback adapter (one laptop) / Wi-Fi or Ethernet (two)
+     Filter:   udp.port == 5003      -> start capture.
+  3. Window 1 (receiver):   StopWaitReceiver
+        Frame numbers to LOSE : 2        (frame 2 is lost the first time)
+        ACKs to LOSE          : 4        (ACK of frame 4 is lost once)
+  4. Window 2 (sender)  :   StopWaitSender
+        receiver IP       : Enter (127.0.0.1) or receiver's IPv4
+        number of frames  : 6
+  5. Watch the output:
+        frame 2 -> receiver prints LOST -> sender TIMEOUT (2 s) -> RE-sent
+        frame 4 -> received, ACK LOST -> sender TIMEOUT -> RE-sent ->
+                   receiver says DUPLICATE, discards it and re-sends the ACK
+  6. Stop Wireshark. Observe:
+        - "FRAME n s ..." packets from sender port -> 5003 and "ACK s" back
+        - the 2-second gap before every retransmission
+          (View -> Time Display Format -> Seconds Since Previous Displayed Packet)
+        - the same frame appearing twice (retransmission)
+        - Statistics -> Flow Graph shows the stop-and-wait pattern
+     Save capture + screenshots.
+
+CONCLUSION
+  Stop-and-wait ARQ recovers lost frames and lost ACKs using a timer and a
+  1-bit sequence number, but only one frame is in transit at a time.
+
+
+=====================================================================
+EXPERIMENT 7 : GO-BACK-N SLIDING WINDOW PROTOCOL
+               (+ Wireshark capture, peer-to-peer)
+=====================================================================
+Files : GoBackNReceiver.cpp  (UDP port 5004)
+        GoBackNSender.cpp
+
+THEORY (short)
+  Sender may send N frames without waiting (window size N; with m-bit
+  sequence numbers N <= 2^m - 1). Receiver window = 1: it accepts only the
+  next expected frame and discards any out-of-order frame. ACKs are
+  cumulative ("ACK k" = everything up to k received). On timeout the sender
+  goes back and resends ALL outstanding frames from the lost one onward.
+  (Frames are numbered 0,1,2,... for clarity; in a real protocol they would
+  be taken modulo 2^m.)
+
+STEPS (Windows)
+  1. Command Prompt in this folder:   g++ GoBackNReceiver.cpp -o GoBackNReceiver -lws2_32
+                                      g++ GoBackNSender.cpp -o GoBackNSender -lws2_32
+  2. Wireshark -> loopback / Wi-Fi / Ethernet,  filter:  udp.port == 5004
+     -> start capture.
+  3. Window 1:   GoBackNReceiver
+        Frame numbers to LOSE : 2
+  4. Window 2:   GoBackNSender
+        receiver IP   : Enter or receiver's IPv4
+        total frames  : 8
+        window size N : 4
+  5. Observe:
+        sender sends 0,1,2,3 ; frame 2 is lost
+        ACK 0 and ACK 1 slide the window, so frames 4 and 5 are also sent
+        receiver discards 3,4,5 (out of order) and keeps sending ACK 1
+        sender times out on frame 2 -> "GO BACK" -> resends 2,3,4,5
+        then continues 6,7
+  6. Stop Wireshark: count how many times frames 3,4,5 appear (twice each) - this
+     wasted retransmission is the cost of Go-Back-N. Use Statistics ->
+     Flow Graph. Save capture + screenshots.
+  7. Run again with different loss lists (e.g. 0 5) or window sizes.
+
+CONCLUSION
+  Go-Back-N keeps the link busy with N outstanding frames, but a single
+  loss forces retransmission of every frame sent after it.
+
+
+=====================================================================
+EXPERIMENT 8 : SELECTIVE REPEAT SLIDING WINDOW PROTOCOL
+               (+ Wireshark capture, peer-to-peer)
+=====================================================================
+Files : SelectiveRepeatReceiver.cpp  (UDP port 5005)
+        SelectiveRepeatSender.cpp
+
+THEORY (short)
+  Sender window = receiver window = N (with m-bit sequence numbers
+  N <= 2^(m-1)). Receiver BUFFERS correct out-of-order frames and ACKs every
+  frame individually. Each frame has its own timer; on timeout ONLY that
+  frame is resent. Frames are delivered to the upper layer in order.
+
+STEPS (Windows)
+  1. Command Prompt in this folder:   g++ SelectiveRepeatReceiver.cpp -o SelectiveRepeatReceiver -lws2_32
+                                      g++ SelectiveRepeatSender.cpp -o SelectiveRepeatSender -lws2_32
+  2. Wireshark -> loopback / Wi-Fi / Ethernet,  filter:  udp.port == 5005
+     -> start capture.
+  3. Window 1:   SelectiveRepeatReceiver
+        Frame numbers to LOSE : 2
+  4. Window 2:   SelectiveRepeatSender
+        receiver IP   : Enter or receiver's IPv4
+        total frames  : 8
+        window size N : 4
+  5. Observe:
+        frames 0,1,2,3 sent; 2 lost
+        receiver delivers 0,1 ; frames 3,4,5 are BUFFERED and ACKed one by one
+        sender: timeout for frame 2 only -> resends ONLY frame 2
+        receiver: gets 2 -> delivers 2 and the buffered 3,4,5 together
+  6. Stop Wireshark: frames 3,4,5 appear only ONCE (compare with Go-Back-N).
+     Statistics -> Flow Graph. Save capture + screenshots.
+
+CONCLUSION
+  Selective Repeat retransmits only the lost frame, using buffers at the
+  receiver, so it uses bandwidth better than Go-Back-N.
+
+
+=====================================================================
+EXPERIMENT 9 : DYNAMIC ROUTING DEPLOYMENT VIA SINGLE-AREA OSPFv2
+=====================================================================
+(Done in Cisco Packet Tracer on Windows.)
+
+AIM
+  Configure OSPFv2 in a single area (area 0) on three routers and verify
+  that every LAN can reach every other LAN.
+
+TOPOLOGY (triangle)
+
+        PC1 - SW1 - [R1] G0/1 -------- G0/1 [R2] - SW2 - PC2
+                     G0/2 \              / G0/2
+                           \            /
+                       G0/1 \          / G0/2
+                              [  R3  ]
+                                 |  G0/0
+                                SW3 - PC3
+
+ADDRESS TABLE
+  Device  Interface  IP address     Mask              Network
+  R1      G0/0       192.168.1.1    255.255.255.0     LAN 1
+  R1      G0/1       10.0.0.1       255.255.255.252   R1-R2 link 10.0.0.0/30
+  R1      G0/2       10.0.0.9       255.255.255.252   R1-R3 link 10.0.0.8/30
+  R2      G0/0       192.168.2.1    255.255.255.0     LAN 2
+  R2      G0/1       10.0.0.2       255.255.255.252   R1-R2 link
+  R2      G0/2       10.0.0.5       255.255.255.252   R2-R3 link 10.0.0.4/30
+  R3      G0/0       192.168.3.1    255.255.255.0     LAN 3
+  R3      G0/1       10.0.0.10      255.255.255.252   R1-R3 link
+  R3      G0/2       10.0.0.6       255.255.255.252   R2-R3 link
+  PC1     NIC        192.168.1.10   255.255.255.0     gateway 192.168.1.1
+  PC2     NIC        192.168.2.10   255.255.255.0     gateway 192.168.2.1
+  PC3     NIC        192.168.3.10   255.255.255.0     gateway 192.168.3.1
+
+---------------------------------------------------------------------
+STEP 1 : BUILD
+---------------------------------------------------------------------
+  1. Drag 3 x 2911 routers, 3 x 2960 switches, 3 PCs.
+  2. Cables (lightning icon):
+       Copper Cross-Over : R1 G0/1 - R2 G0/1,  R1 G0/2 - R3 G0/1,
+                           R2 G0/2 - R3 G0/2
+       Copper Straight   : R1 G0/0 - SW1 Gig0/1,  SW1 Fa0/1 - PC1
+                           R2 G0/0 - SW2 Gig0/1,  SW2 Fa0/1 - PC2
+                           R3 G0/0 - SW3 Gig0/1,  SW3 Fa0/1 - PC3
+  3. Set PC IP / mask / gateway: PC -> Desktop -> IP Configuration.
+
+---------------------------------------------------------------------
+STEP 2 : INTERFACE IP ADDRESSES  (each router -> CLI)
+---------------------------------------------------------------------
+R1:
+  enable
+  configure terminal
+  hostname R1
+  interface g0/0
+   ip address 192.168.1.1 255.255.255.0
+   no shutdown
+  interface g0/1
+   ip address 10.0.0.1 255.255.255.252
+   no shutdown
+  interface g0/2
+   ip address 10.0.0.9 255.255.255.252
+   no shutdown
+  exit
+
+R2:
+  enable
+  configure terminal
+  hostname R2
+  interface g0/0
+   ip address 192.168.2.1 255.255.255.0
+   no shutdown
+  interface g0/1
+   ip address 10.0.0.2 255.255.255.252
+   no shutdown
+  interface g0/2
+   ip address 10.0.0.5 255.255.255.252
+   no shutdown
+  exit
+
+R3:
+  enable
+  configure terminal
+  hostname R3
+  interface g0/0
+   ip address 192.168.3.1 255.255.255.0
+   no shutdown
+  interface g0/1
+   ip address 10.0.0.10 255.255.255.252
+   no shutdown
+  interface g0/2
+   ip address 10.0.0.6 255.255.255.252
+   no shutdown
+  exit
+
+---------------------------------------------------------------------
+STEP 3 : OSPF CONFIGURATION (process 10, area 0, wildcard masks)
+---------------------------------------------------------------------
+R1(config):
+  router ospf 10
+   router-id 1.1.1.1
+   network 192.168.1.0 0.0.0.255 area 0
+   network 10.0.0.0 0.0.0.3 area 0
+   network 10.0.0.8 0.0.0.3 area 0
+   passive-interface g0/0
+   end
+  copy running-config startup-config
+
+R2(config):
+  router ospf 10
+   router-id 2.2.2.2
+   network 192.168.2.0 0.0.0.255 area 0
+   network 10.0.0.0 0.0.0.3 area 0
+   network 10.0.0.4 0.0.0.3 area 0
+   passive-interface g0/0
+   end
+  copy running-config startup-config
+
+R3(config):
+  router ospf 10
+   router-id 3.3.3.3
+   network 192.168.3.0 0.0.0.255 area 0
+   network 10.0.0.4 0.0.0.3 area 0
+   network 10.0.0.8 0.0.0.3 area 0
+   passive-interface g0/0
+   end
+  copy running-config startup-config
+
+  You will see messages like  "%OSPF-5-ADJCHG: ... from LOADING to FULL".
+
+---------------------------------------------------------------------
+STEP 4 : VERIFY
+---------------------------------------------------------------------
+  show ip ospf neighbor          (2 neighbours per router, state FULL)
+  show ip route                  (routes marked "O" learnt by OSPF)
+  show ip route ospf
+  show ip protocols              (router-id, networks, passive interfaces)
+  show ip ospf interface brief   (cost, state DR/BDR)
+  show ip ospf database          (LSAs)
+
+  PC1> ping 192.168.2.10         -> success
+  PC1> ping 192.168.3.10         -> success
+  PC1> tracert 192.168.3.10      -> goes R1 -> R3 directly (lowest cost)
+
+  FAILOVER TEST: delete the R1-R3 cable (or R1: interface g0/2 ->
+  shutdown). After a few seconds run  tracert 192.168.3.10  again ->
+  path is now R1 -> R2 -> R3. OSPF re-converged automatically.
+
+  Simulation mode -> Edit Filters -> show only OSPF -> watch Hello packets
+  every 10 s. Save as Exp9_OSPF.pkt + screenshots.
+
+CONCLUSION
+  OSPF (link-state, metric = cost based on bandwidth) automatically built
+  the routing tables and found an alternate path when a link failed.
+
+
+=====================================================================
+EXPERIMENT 10 : DYNAMIC ROUTING DEPLOYMENT VIA RIP (RIPv2)
+=====================================================================
+(Done in Cisco Packet Tracer on Windows.)
+
+AIM
+  Configure RIP version 2 on three routers and verify end-to-end
+  connectivity between all LANs.
+
+TOPOLOGY AND ADDRESSES
+  Use EXACTLY the same topology and IP address table as Experiment 9
+  (3 routers in a triangle, each with a LAN, switch and PC):
+     LAN1 192.168.1.0/24 (R1 G0/0), LAN2 192.168.2.0/24 (R2 G0/0),
+     LAN3 192.168.3.0/24 (R3 G0/0)
+     R1-R2 10.0.0.0/30, R2-R3 10.0.0.4/30, R1-R3 10.0.0.8/30
+  Do STEP 1 and STEP 2 of Exp09_OSPF_Packet_Tracer\Steps.txt
+  (build + interface IPs), but do NOT configure OSPF.
+  (If you reuse the OSPF file, first remove OSPF on every router:
+       configure terminal
+       no router ospf 10 )
+
+---------------------------------------------------------------------
+STEP 3 : RIP CONFIGURATION
+---------------------------------------------------------------------
+  RIP "network" commands use CLASSFUL network addresses (no mask).
+
+R1(config):
+  router rip
+   version 2
+   no auto-summary
+   network 192.168.1.0
+   network 10.0.0.0
+   passive-interface g0/0
+   end
+  copy running-config startup-config
+
+R2(config):
+  router rip
+   version 2
+   no auto-summary
+   network 192.168.2.0
+   network 10.0.0.0
+   passive-interface g0/0
+   end
+  copy running-config startup-config
+
+R3(config):
+  router rip
+   version 2
+   no auto-summary
+   network 192.168.3.0
+   network 10.0.0.0
+   passive-interface g0/0
+   end
+  copy running-config startup-config
+
+  Wait about 30 seconds for the updates to spread.
+
+---------------------------------------------------------------------
+STEP 4 : VERIFY
+---------------------------------------------------------------------
+  show ip route              (routes marked "R", e.g. [120/1] =
+                              administrative distance 120 / hop count 1)
+  show ip route rip
+  show ip protocols          (version 2, update timer 30 s, networks)
+  show ip rip database
+  debug ip rip               (see updates being sent/received;
+                              stop with  undebug all )
+
+  PC1> ping 192.168.2.10     -> success
+  PC1> ping 192.168.3.10     -> success
+  PC1> tracert 192.168.3.10  -> R1 -> R3 (1 hop, lowest hop count)
+
+  FAILOVER TEST: R1(config)# interface g0/2  ->  shutdown
+  Wait up to ~3 minutes (RIP is slow to converge), then
+  PC1> tracert 192.168.3.10  -> now R1 -> R2 -> R3 (2 hops).
+  Bring it back:  no shutdown
+
+  Simulation mode -> filter RIP -> RIPv2 updates every 30 s sent to
+  224.0.0.9 (UDP port 520). Save as Exp10_RIP.pkt + screenshots.
+
+COMPARISON (write in journal)
+  RIP : distance-vector, metric = hop count (max 15), updates every 30 s,
+        slow convergence, AD = 120.
+  OSPF: link-state, metric = cost (bandwidth), event-driven updates,
+        fast convergence, AD = 110.
+
+CONCLUSION
+  RIPv2 learnt all remote networks using hop count and recovered from the
+  link failure, but it converged more slowly than OSPF.
+
+
+=====================================================================
+EXPERIMENT 11 : TCP BERKELEY SOCKETS (wired / wireless)
+                (a) Say Hello to each other   (b) File transfer
+                + Wireshark capture in peer-to-peer mode
+=====================================================================
+Files : HelloServer.cpp, HelloClient.cpp   (TCP port 5010)
+        FileServer.cpp,  FileClient.cpp    (TCP port 5011)
+
+BERKELEY SOCKET PRIMITIVES (Winsock on Windows) USED IN THE CODE
+  WSAStartup()   initialise Winsock (Windows only)
+  socket()       create the socket          (server and client)
+  bind()         attach it to port 5010     (server)
+  listen()       wait for connections       (server)
+  accept()       accept one client          (server)
+  connect()      connect to the server      (client)
+  send()/recv()  exchange data              (both)
+  closesocket()  close the connection       (both)
+  WSACleanup()   release Winsock (Windows only)
+  HelloServer.cpp / HelloClient.cpp call these directly so you can see each step.
+
+First compile everything (Command Prompt in this folder):
+     g++ FileClient.cpp -o FileClient -lws2_32
+     g++ FileServer.cpp -o FileServer -lws2_32
+     g++ HelloClient.cpp -o HelloClient -lws2_32
+     g++ HelloServer.cpp -o HelloServer -lws2_32
+
+---------------------------------------------------------------------
+PART (a) : SAY HELLO
+---------------------------------------------------------------------
+  1. Wireshark -> loopback (one laptop) or Wi-Fi/Ethernet (two laptops),
+     filter:  tcp.port == 5010   -> start capture.
+  2. Window 1 / Laptop A :   HelloServer
+  3. Window 2 / Laptop B :   HelloClient
+        server IP: Enter for 127.0.0.1, or Laptop A's IPv4 (ipconfig)
+  4. Client sends "Hello Server! ..." and server replies "Hello Client! ...".
+     You can continue chatting turn by turn; type  bye  to finish.
+  5. Stop Wireshark. Identify:
+        SYN -> SYN,ACK -> ACK          (3-way handshake)
+        PSH,ACK packets with the hello text (see bottom "bytes" pane)
+        FIN,ACK ... ACK                (connection termination)
+     Right-click -> Follow -> TCP Stream (red = client, blue = server).
+     Statistics -> Flow Graph -> screenshot.
+
+---------------------------------------------------------------------
+PART (b) : FILE TRANSFER
+---------------------------------------------------------------------
+  1. Create a test file in this folder, e.g. sample.txt with some text
+     (or use any PDF / image).
+  2. Wireshark filter:  tcp.port == 5011   -> start capture.
+  3. Window 1 / Laptop A :   FileServer
+  4. Window 2 / Laptop B :   FileClient
+        server IP : Enter or Laptop A's IP
+        file path : sample.txt     (or full path, e.g. C:\Users\you\Desktop\a.pdf)
+     Or in one line:   FileClient 127.0.0.1 sample.txt
+  5. Server prints the saved path -> open received_files\sample.txt and
+     compare with the original. (Server keeps running for more files;
+     press Ctrl + C to stop it.)
+  6. In Wireshark: Follow TCP Stream shows the file name and contents;
+     Statistics -> Conversations -> TCP shows total bytes transferred.
+     Save capture + screenshots.
+
+CONCLUSION
+  TCP provided a reliable, connection-oriented byte stream: the hello
+  messages and the file were delivered complete and in order.
+
+
+=====================================================================
+EXPERIMENT 12 : TCP BERKELEY SOCKETS - CALCULATOR
+                (a) Arithmetic   (b) Trigonometry
+                + Wireshark capture in peer-to-peer mode
+=====================================================================
+Files : ArithmeticServer.cpp, ArithmeticClient.cpp   (TCP port 5012)
+        TrigServer.cpp,       TrigClient.cpp         (TCP port 5013)
+
+The client sends a request such as  "ADD 25 17"  or  "SIN 30"; the server
+computes it and sends back  "RESULT 42.0"  or  "RESULT 0.5".
+
+Compile (Command Prompt in this folder):   g++ ArithmeticClient.cpp -o ArithmeticClient -lws2_32
+                                           g++ ArithmeticServer.cpp -o ArithmeticServer -lws2_32
+                                           g++ TrigClient.cpp -o TrigClient -lws2_32
+                                           g++ TrigServer.cpp -o TrigServer -lws2_32
+
+---------------------------------------------------------------------
+PART (a) : ARITHMETIC CALCULATOR
+---------------------------------------------------------------------
+  1. Wireshark filter:  tcp.port == 5012   -> start capture.
+  2. Window 1 / Laptop A :   ArithmeticServer
+  3. Window 2 / Laptop B :   ArithmeticClient
+        server IP : Enter (127.0.0.1) or Laptop A's IPv4
+  4. Menu: 1 Add, 2 Subtract, 3 Multiply, 4 Divide, 5 Modulus, 6 Power.
+     Try: Add 25 17 = 42 ; Divide 10 4 = 2.5 ; Divide 5 0 -> error message ;
+          Power 2 10 = 1024.
+  5. 7 = Exit. Server keeps waiting for the next client (Ctrl + C to stop).
+
+---------------------------------------------------------------------
+PART (b) : TRIGONOMETRIC CALCULATOR
+---------------------------------------------------------------------
+  1. Wireshark filter:  tcp.port == 5013   -> start capture.
+  2. Window 1 :   TrigServer
+  3. Window 2 :   TrigClient
+  4. Angles in DEGREES. Try: sin 30 = 0.5 ; cos 60 = 0.5 ; tan 45 = 1 ;
+     tan 90 -> undefined ; cosec 30 = 2 ; sin^-1 0.5 = 30 deg.
+  5. 10 = Exit.
+
+WIRESHARK
+  Stop the capture; right-click a packet -> Follow -> TCP Stream: every
+  request (e.g. "MUL 6 7") is followed by the server's reply
+  ("RESULT 42.0"). Note each request/reply is a separate PSH,ACK segment
+  and the server's ACK. Save capture + screenshots.
+
+CONCLUSION
+  A client-server calculator was built over TCP sockets; the requests and
+  results were observed as TCP segments in Wireshark.
+
+
+=====================================================================
+EXPERIMENT 13 : TCP BERKELEY SOCKETS - AUDIO FILE AND VIDEO FILE TRANSFER
+                + Wireshark capture in peer-to-peer mode
+=====================================================================
+Files : MediaReceiver.cpp (server, TCP port 5014)
+        MediaSender.cpp   (client)
+
+The sender sends the file type (AUDIO/VIDEO), name, size, the bytes and an
+CRC-32 checksum. The receiver saves the file in "received_media" and compares
+the checksum to prove the file arrived without corruption.
+
+STEPS (Windows)
+  1. Put a small audio file (e.g. song.mp3, 3-5 MB) and a small video file
+     (e.g. clip.mp4, 10-50 MB) in this folder.
+     (Any .mp3 from your phone, or C:\Windows\Media\*.wav for audio.)
+  2. Compile:
+        g++ MediaReceiver.cpp -o MediaReceiver -lws2_32
+        g++ MediaSender.cpp -o MediaSender -lws2_32
+  3. Wireshark -> loopback (one laptop) or Wi-Fi/Ethernet (two laptops),
+     filter:  tcp.port == 5014   -> start capture.
+  4. Window 1 / Laptop A :   MediaReceiver
+  5. Window 2 / Laptop B :   MediaSender
+        receiver IP : Enter (127.0.0.1) or Laptop A's IPv4
+        file        : song.mp3
+     Or:   MediaSender 127.0.0.1 song.mp3
+  6. Progress 10%..100% is shown on both sides, then
+        "Checksum MATCHED -> file received correctly"
+  7. Send the video:   MediaSender 127.0.0.1 clip.mp4
+  8. Open received_media\song.mp3 and received_media\clip.mp4 - they play
+     exactly like the originals.
+  9. Stop Wireshark. Observe:
+        - thousands of TCP segments (many with length = MSS, e.g. 1460)
+        - Statistics -> Conversations -> TCP: bytes = file size (+headers)
+        - Statistics -> I/O Graph: the throughput curve
+        - Analyze -> Expert Information: retransmissions (if any) on Wi-Fi
+     Save capture + screenshots.
+  Ctrl + C stops the receiver.
+
+CONCLUSION
+  Large binary audio/video files were transferred reliably over TCP; the
+  matching CRC-32 checksum proves that no byte was lost or changed.
+
+
+=====================================================================
+EXPERIMENT 14 : UDP BERKELEY SOCKETS - FILE TRANSFER
+                (Script, Text, Audio and Video - one file each)
+                + Wireshark capture in peer-to-peer mode
+=====================================================================
+Files : UdpFileReceiver.cpp (UDP port 5015)
+        UdpFileSender.cpp
+
+HOW IT WORKS
+  UDP is connectionless and unreliable, and a datagram can carry at most
+  ~64 KB. So the sender:
+    - cuts the file into 1400-byte chunks (fits in one Ethernet frame,
+      no IP fragmentation),
+    - adds a sequence number to every chunk,
+    - waits for an ACK for each chunk and resends after 500 ms if needed
+      (simple stop-and-wait on top of UDP),
+    - sends START (name, size) first and END (CRC-32 checksum) last.
+  The receiver writes the chunks in order, ACKs each one, and checks the CRC-32.
+
+STEPS (Windows)
+  1. Put four files in this folder, one of each kind, e.g.
+        script.bat   (e.g. containing:  @echo off  &  echo Hello  )
+        notes.txt
+        song.mp3     (or any .wav from C:\Windows\Media)
+        clip.mp4     (small, 5-20 MB)
+  2. Compile:
+        g++ UdpFileReceiver.cpp -o UdpFileReceiver -lws2_32
+        g++ UdpFileSender.cpp -o UdpFileSender -lws2_32
+  3. Wireshark -> loopback (one laptop) or Wi-Fi/Ethernet (two laptops),
+     filter:  udp.port == 5015   -> start capture.
+  4. Window 1 / Laptop A :   UdpFileReceiver
+  5. Window 2 / Laptop B :   UdpFileSender
+        receiver IP : Enter (127.0.0.1) or Laptop A's IPv4
+        then enter the files one by one:
+           script.bat
+           notes.txt
+           song.mp3
+           clip.mp4
+           exit
+     The sender prints the category [SCRIPT]/[TEXT]/[AUDIO]/[VIDEO],
+     the number of datagrams and retransmissions.
+  6. Receiver prints "received CORRECTLY" for each file. Open the files in
+     the udp_received folder to check them. Ctrl + C stops the receiver.
+  7. Stop Wireshark. Observe:
+        - NO handshake (no SYN/FIN) - UDP is connectionless
+        - UDP header has only 8 bytes: src port, dst port, length, checksum
+        - data datagrams of length 1409 and tiny 5-byte ACK datagrams
+        - Statistics -> Conversations -> UDP
+     Compare with the TCP capture of Experiment 13. Save capture + screenshots.
+
+CONCLUSION
+  Files of all four types were transferred over UDP. Because UDP gives no
+  reliability, sequence numbers, ACKs and retransmission were added in the
+  application.
+
+
+=====================================================================
+EXPERIMENT 15 : ANALYZE PACKET FORMATS OF ETHERNET, IP, TCP AND UDP
+                CAPTURED USING WIRESHARK (wired and wireless, peer-to-peer)
+=====================================================================
+(No new program needed. Use the programs of Exp 11 (TCP) and Exp 14 or
+ Exp 20 (UDP) to generate traffic between two laptops.)
+
+AIM
+  Capture traffic on a wired and on a wireless network and study every
+  field of the Ethernet, IP, TCP and UDP headers.
+
+STEPS (Windows)
+  1. Two laptops, A and B. First connect them by LAN cable / switch
+     (wired), later repeat on the same Wi-Fi (wireless). Note their IPs
+     with  ipconfig  and check with  ping.
+  2. On laptop A open Wireshark and start capturing on "Ethernet"
+     (wired run) or "Wi-Fi" (wireless run).
+  3. Generate traffic:
+       TCP : Exp11 -> A: HelloServer     B: HelloClient <A's IP>
+       UDP : Exp20 -> A: UdpChatPeer 6000 <B's IP> 6000
+                      B: UdpChatPeer 6000 <A's IP> 6000
+       ICMP: B> ping <A's IP>
+  4. Stop the capture. Apply filters one by one:
+        eth                 tcp.port == 5010
+        ip.addr == <B's IP> udp.port == 6000
+        tcp.flags.syn == 1  icmp
+  5. Click a packet; in the middle "Packet Details" pane expand every layer.
+     Clicking a field highlights its bytes in the bottom hex pane.
+  6. Fill the tables below from YOUR capture (one TCP packet, one UDP
+     packet). Take screenshots of each expanded header.
+  7. Save the capture: File -> Save As -> Exp15_wired.pcapng / Exp15_wifi.pcapng
+     (Also "Save As" -> pcap format if you want to use Exp 18's program.)
+
+---------------------------------------------------------------------
+ETHERNET II HEADER (14 bytes)              value from capture
+---------------------------------------------------------------------
+  Destination MAC ........ 6 bytes        __________________
+  Source MAC ............. 6 bytes        __________________
+  Type ................... 2 bytes        0x0800 = IPv4, 0x0806 = ARP, 0x86DD = IPv6
+  (Preamble and FCS/CRC are removed by the NIC, so Wireshark does not show them.)
+
+---------------------------------------------------------------------
+IPv4 HEADER (20 bytes without options)
+---------------------------------------------------------------------
+  Version (4 bits) = 4         Header Length (4 bits) = 5 x 4 = 20 bytes
+  Differentiated Services (DSCP/ECN, 8 bits)
+  Total Length (16 bits)       Identification (16 bits)
+  Flags (3 bits: Reserved, DF, MF)   Fragment Offset (13 bits)
+  Time To Live (8 bits) - Windows starts at 128, Linux/Android at 64
+  Protocol (8 bits): 1 ICMP, 6 TCP, 17 UDP
+  Header Checksum (16 bits)
+  Source IP (32 bits)          Destination IP (32 bits)
+
+---------------------------------------------------------------------
+TCP HEADER (20 bytes without options; SYN packets usually 32 or more)
+---------------------------------------------------------------------
+  Source Port (16)    Destination Port (16)
+  Sequence Number (32)   (Wireshark shows "relative" by default; raw too)
+  Acknowledgment Number (32)
+  Header Length (4 bits x 4)   Flags: CWR ECE URG ACK PSH RST SYN FIN
+  Window Size (16)    Checksum (16)    Urgent Pointer (16)
+  Options (MSS, Window scale, SACK permitted - in SYN packets)
+
+---------------------------------------------------------------------
+UDP HEADER (8 bytes)
+---------------------------------------------------------------------
+  Source Port (16)   Destination Port (16)   Length (16)   Checksum (16)
+
+---------------------------------------------------------------------
+WIRED vs WIRELESS - what to note
+---------------------------------------------------------------------
+  - On Windows the Wi-Fi capture is also shown as "Ethernet II" because the
+    driver converts 802.11 frames to Ethernet format (monitor mode is not
+    available on most Windows Wi-Fi cards).
+  - Compare RTT in  ping  (Wi-Fi is higher and varies more) and look for
+    retransmissions: Analyze -> Expert Information.
+  - Statistics -> Protocol Hierarchy for each capture.
+
+CONCLUSION
+  The Ethernet, IPv4, TCP and UDP header fields were identified and their
+  values recorded from real wired and wireless captures. TCP has a 20+
+  byte header with sequencing and flags; UDP has only an 8-byte header.
+
+
+=====================================================================
+EXPERIMENT 16 : IMPLEMENT SUBNETTING AND TEST IP ADDRESSING SCHEMES
+                USING PACKET TRACER
+=====================================================================
+File : SubnetCalculator.cpp (helper to plan / check the subnets)
+
+AIM
+  Divide the network 192.168.10.0/24 into 4 equal subnets, build the
+  network in Packet Tracer and test the addressing.
+
+---------------------------------------------------------------------
+STEP 1 : CALCULATE (by hand and with the program)
+---------------------------------------------------------------------
+  g++ SubnetCalculator.cpp -o SubnetCalculator
+  SubnetCalculator
+     network : 192.168.10.0/24
+     choice  : 1  (number of subnets)
+     subnets : 4
+
+  4 subnets -> borrow 2 bits -> /26 -> mask 255.255.255.192
+  Block size 64, hosts per subnet 2^6 - 2 = 62
+
+  No  Network            First host       Last host        Broadcast
+  1   192.168.10.0/26    192.168.10.1     192.168.10.62    192.168.10.63
+  2   192.168.10.64/26   192.168.10.65    192.168.10.126   192.168.10.127
+  3   192.168.10.128/26  192.168.10.129   192.168.10.190   192.168.10.191
+  4   192.168.10.192/26  192.168.10.193   192.168.10.254   192.168.10.255
+
+  Use: Subnet 1 = LAN A, Subnet 2 = LAN B, Subnet 3 = LAN C,
+       Subnet 4 = link between the two routers.
+
+---------------------------------------------------------------------
+STEP 2 : TOPOLOGY
+---------------------------------------------------------------------
+   PC-A1,PC-A2 - SW-A - G0/0 [R1] G0/2 ---- G0/2 [R2] G0/0 - SW-C - PC-C1,PC-C2
+                              G0/1
+                               |
+                     PC-B1,PC-B2 - SW-B
+
+  Device  Interface  IP address       Mask               Gateway
+  R1      G0/0       192.168.10.1     255.255.255.192    -
+  R1      G0/1       192.168.10.65    255.255.255.192    -
+  R1      G0/2       192.168.10.193   255.255.255.192    -
+  R2      G0/2       192.168.10.194   255.255.255.192    -
+  R2      G0/0       192.168.10.129   255.255.255.192    -
+  PC-A1            192.168.10.2      255.255.255.192    192.168.10.1
+  PC-A2            192.168.10.3      255.255.255.192    192.168.10.1
+  PC-B1            192.168.10.66     255.255.255.192    192.168.10.65
+  PC-B2            192.168.10.67     255.255.255.192    192.168.10.65
+  PC-C1            192.168.10.130    255.255.255.192    192.168.10.129
+  PC-C2            192.168.10.131    255.255.255.192    192.168.10.129
+
+---------------------------------------------------------------------
+STEP 3 : BUILD IN PACKET TRACER
+---------------------------------------------------------------------
+  1. Drag 2 x 2911 routers, 3 x 2960 switches, 6 PCs.
+  2. Copper Straight-Through: PCs -> switch Fa ports, switch Gig0/1 -> router
+     G0/0 (SW-A to R1, SW-C to R2) and SW-B Gig0/1 -> R1 G0/1.
+     Copper Cross-Over: R1 G0/2 -> R2 G0/2.
+  3. PCs: Desktop -> IP Configuration -> Static -> values from the table.
+
+R1 (CLI):
+  enable
+  configure terminal
+  hostname R1
+  interface g0/0
+   ip address 192.168.10.1 255.255.255.192
+   no shutdown
+  interface g0/1
+   ip address 192.168.10.65 255.255.255.192
+   no shutdown
+  interface g0/2
+   ip address 192.168.10.193 255.255.255.192
+   no shutdown
+  exit
+  ip route 192.168.10.128 255.255.255.192 192.168.10.194
+  end
+  copy running-config startup-config
+
+R2 (CLI):
+  enable
+  configure terminal
+  hostname R2
+  interface g0/0
+   ip address 192.168.10.129 255.255.255.192
+   no shutdown
+  interface g0/2
+   ip address 192.168.10.194 255.255.255.192
+   no shutdown
+  exit
+  ip route 192.168.10.0 255.255.255.128 192.168.10.193
+  end
+  copy running-config startup-config
+  (192.168.10.0/25 is a summary of subnets 1 and 2.)
+
+---------------------------------------------------------------------
+STEP 4 : TEST THE ADDRESSING SCHEME
+---------------------------------------------------------------------
+  show ip interface brief   (on both routers, all used ports up/up)
+  show ip route             (C, L and S routes)
+
+  PC-A1> ping 192.168.10.3      same subnet       -> success
+  PC-A1> ping 192.168.10.66     subnet 2 via R1   -> success
+  PC-A1> ping 192.168.10.130    subnet 3 via R1,R2-> success
+  PC-A1> tracert 192.168.10.130
+  PC-A1> ping 192.168.10.63     broadcast address of subnet 1
+
+  ERROR TESTS (write the result, then undo):
+   a) Give PC-A2 the address 192.168.10.70 /26 (it belongs to subnet 2 but
+      is connected to LAN A) -> ping to its gateway fails.
+   b) Give PC-B1 the mask 255.255.255.0 -> it thinks 192.168.10.2 is local
+      and does not use the gateway -> ping fails.
+   c) Remove PC-C1's gateway -> PC-C1 can ping only inside its own subnet.
+   d) Try to give a PC the address 192.168.10.64 /26 -> Packet Tracer
+      reports it is a network address and refuses it.
+
+  Use the "Add Simple PDU" (envelope icon) and Simulation mode to watch the
+  packet travel. Save as Exp16_Subnetting.pkt + screenshots.
+
+CONCLUSION
+  The /24 network was divided into four /26 subnets of 62 hosts each,
+  routing between them worked, and wrong masks/addresses/gateways broke
+  connectivity exactly as predicted.
+
+
+=====================================================================
+EXPERIMENT 17 : DNS LOOKUP - URL -> IP ADDRESS AND IP ADDRESS -> URL
+=====================================================================
+File : DnsLookup.cpp
+
+AIM
+  Write a program that, given a host name / URL, returns its IP address(es)
+  (forward lookup, A / AAAA records) and, given an IP address, returns its
+  host name (reverse lookup, PTR record).
+
+STEPS (Windows)
+  1. Make sure the laptop has Internet access.
+  2. Command Prompt in this folder:
+        g++ DnsLookup.cpp -o DnsLookup -lws2_32
+        DnsLookup
+  3. Try these inputs:
+        www.google.com            -> one or more IPv4/IPv6 addresses
+        https://www.wikipedia.org/wiki/DNS   (the URL is cleaned to the host)
+        8.8.8.8                   -> dns.google
+        1.1.1.1                   -> one.one.one.one
+        142.250.183.100 (any IP you got above) -> its PTR name
+        localhost / 127.0.0.1
+        abc.invalidxyz            -> "Could not resolve"
+     Type  exit  to quit.
+  4. Compare with the Windows tool:
+        nslookup www.google.com
+        nslookup 8.8.8.8
+  5. Wireshark (optional): capture on Wi-Fi with filter  dns  and run the
+     program -> see the DNS "Standard query A www.google.com" and the
+     "Standard query response" packets on UDP port 53. A reverse lookup
+     shows a PTR query for  8.8.8.8.in-addr.arpa .
+     (If nothing appears, Windows answered from its DNS cache - run
+      ipconfig /flushdns  and try again.)
+
+NOTE
+  Many IP addresses have no PTR record; then the program prints
+  "<no PTR record found for this IP>". That is normal.
+
+CONCLUSION
+  The program performed forward and reverse DNS resolution using the
+  system's resolver, matching the results of nslookup.
+
+
+=====================================================================
+EXPERIMENT 18 : PROGRAM TO ANALYZE PACKET FORMATS CAPTURED THROUGH
+                WIRESHARK FOR A WIRED NETWORK
+                1. Ethernet  2. IP  3. TCP  4. UDP
+=====================================================================
+File : PacketAnalyzer.cpp
+
+The program opens a capture file saved by Wireshark (.pcap format), reads
+the raw bytes of every packet and decodes the Ethernet, IPv4/IPv6, TCP and
+UDP header fields itself (it does not use Wireshark's decoding).
+
+STEPS (Windows)
+  1. Capture traffic on the WIRED network:
+       - Connect the laptop with a LAN cable.
+       - Wireshark -> double-click "Ethernet".
+       - Generate some traffic: open a web page, run
+            ping 8.8.8.8
+            nslookup www.google.com
+         (DNS = UDP, web = TCP, ping = ICMP).
+       - Stop after ~20 seconds.
+     (No cable? Capture on Wi-Fi - Windows shows it as Ethernet too.)
+  2. Save in pcap format (important!):
+       File -> Save As -> "Save as type" =
+            "Wireshark/tcpdump/... - pcap"
+       File name: capture.pcap  -> save it in THIS folder.
+     (A .pcapng file is detected and the program tells you to re-save.)
+  3. Command Prompt in this folder:
+        g++ PacketAnalyzer.cpp -o PacketAnalyzer
+        PacketAnalyzer capture.pcap          (first 20 packets)
+        PacketAnalyzer capture.pcap 100      (first 100 packets)
+     To save the output to a text file for the journal:
+        PacketAnalyzer capture.pcap 50 > analysis.txt
+        notepad analysis.txt
+  4. For each packet the program prints:
+       ETHERNET : destination MAC, source MAC, EtherType
+       IPv4     : version, header length, DSCP/ECN, total length, ID,
+                  DF/MF flags, fragment offset, TTL, protocol, checksum,
+                  source and destination IP
+       TCP      : ports, sequence no., ack no., header length, flags
+                  (SYN/ACK/PSH/FIN/RST/URG), window, checksum, urgent ptr,
+                  payload length
+       UDP      : ports, length, checksum, payload length
+     and at the end a summary (how many Ethernet/IP/TCP/UDP/ARP/ICMP).
+  5. Verify: pick packet number N in Wireshark (same number in the first
+     column) and check that every field matches the program's output.
+     Screenshot both.
+
+  A capture taken on the loopback adapter also works (link type NULL).
+
+CONCLUSION
+  The program parsed the binary pcap file and correctly decoded the
+  Ethernet, IP, TCP and UDP header fields, matching Wireshark.
+
+
+=====================================================================
+EXPERIMENT 19 : TCP BERKELEY SOCKETS - MULTITHREADED CHAT
+                + Wireshark capture in peer-to-peer mode
+=====================================================================
+Files : TcpChatServer.cpp (TCP port 5020)
+        TcpChatClient.cpp
+
+HOW IT WORKS
+  Server : main thread only accept()s; every client gets its OWN thread
+           (clientHandler function, started with CreateThread) that reads its messages and broadcasts them to
+           all other clients.
+  Client : two threads - the main thread sends what you type, a receiver
+           thread prints incoming messages at the same time.
+
+STEPS (Windows)
+  1. Command Prompt in this folder:   g++ TcpChatClient.cpp -o TcpChatClient -lws2_32
+                                      g++ TcpChatServer.cpp -o TcpChatServer -lws2_32
+  2. Wireshark -> loopback (one laptop) or Wi-Fi/Ethernet (several laptops),
+     filter:  tcp.port == 5020   -> start capture.
+  3. Window 1 / Laptop A :   TcpChatServer
+  4. Window 2 / Laptop B :   TcpChatClient       name: Alice
+     Window 3 / Laptop C :   TcpChatClient       name: Bob
+        server IP : Enter (127.0.0.1) or Laptop A's IPv4
+     (Open as many clients as you like - each one gets a new server thread.)
+  5. Type messages in any client; they appear in all the others at once,
+     and the server window logs everything incl. the handler thread number.
+  6. Type  /quit  in a client to leave; others see "*** Bob left the chat".
+     Ctrl + C stops the server.
+  7. Stop Wireshark. Observe:
+        - one separate TCP connection (3-way handshake) per client, each
+          with a different client port: Statistics -> Conversations -> TCP
+        - one message from Alice = 1 segment in, then N segments out
+          (one to every other client)
+        - Follow -> TCP Stream of each connection
+     Save capture + screenshots.
+
+CONCLUSION
+  A thread-per-client TCP server allowed many clients to chat
+  simultaneously; each client used its own TCP connection.
+
+
+=====================================================================
+EXPERIMENT 20 : UDP BERKELEY SOCKETS - MULTITHREADED CHAT
+                + Wireshark capture in peer-to-peer mode
+=====================================================================
+File : UdpChatPeer.cpp  (the same program runs on both peers - no server)
+
+HOW IT WORKS
+  Each peer opens a UDP socket (socket() + bind()) on its own port.
+  Thread 1 (receiver thread) : waits in recvfrom() and prints messages.
+  Thread 2 (main)            : reads the keyboard and sendto()s datagrams.
+  Because they are separate threads you can receive while typing.
+
+STEPS (Windows)
+  1. Command Prompt in this folder:   g++ UdpChatPeer.cpp -o UdpChatPeer -lws2_32
+  2. Wireshark -> loopback (one laptop) or Wi-Fi/Ethernet (two laptops),
+     filter:  udp.port == 6000 || udp.port == 6001 || udp.port == 6002
+     -> start capture.
+
+  ONE LAPTOP (two Command Prompt windows):
+     Window 1 :   UdpChatPeer 6001 127.0.0.1 6002      name: Alice
+     Window 2 :   UdpChatPeer 6002 127.0.0.1 6001      name: Bob
+
+  TWO LAPTOPS (A = 192.168.1.10, B = 192.168.1.20 - use your ipconfig IPs):
+     Laptop A :   UdpChatPeer 6000 192.168.1.20 6000
+     Laptop B :   UdpChatPeer 6000 192.168.1.10 6000
+     (Allow the program in the firewall prompt / see 00_READ_FIRST step 5.)
+
+  3. Type messages on either side - they appear on the other side.
+  4. /quit to exit.
+  5. Stop Wireshark. Observe:
+        - no handshake, no ACKs - each message is exactly ONE UDP datagram
+        - 8-byte UDP header: source port, destination port, length, checksum
+        - the text of the message in the bytes pane
+        - if a message is lost (rare), UDP does not resend it
+     Compare with the TCP chat capture (Exp 19). Save capture + screenshots.
+
+CONCLUSION
+  A connectionless, multithreaded peer-to-peer chat was implemented with UDP
+  sockets; Wireshark shows one datagram per message and no reliability
+  mechanism.

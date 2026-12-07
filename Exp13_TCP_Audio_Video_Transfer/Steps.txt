@@ -1,0 +1,41 @@
+=====================================================================
+EXPERIMENT 13 : TCP BERKELEY SOCKETS - AUDIO FILE AND VIDEO FILE TRANSFER
+                + Wireshark capture in peer-to-peer mode
+=====================================================================
+Files : MediaReceiver.cpp (server, TCP port 5014)
+        MediaSender.cpp   (client)
+
+The sender sends the file type (AUDIO/VIDEO), name, size, the bytes and an
+CRC-32 checksum. The receiver saves the file in "received_media" and compares
+the checksum to prove the file arrived without corruption.
+
+STEPS (Windows)
+  1. Put a small audio file (e.g. song.mp3, 3-5 MB) and a small video file
+     (e.g. clip.mp4, 10-50 MB) in this folder.
+     (Any .mp3 from your phone, or C:\Windows\Media\*.wav for audio.)
+  2. Compile:
+        g++ MediaReceiver.cpp -o MediaReceiver -lws2_32
+        g++ MediaSender.cpp -o MediaSender -lws2_32
+  3. Wireshark -> loopback (one laptop) or Wi-Fi/Ethernet (two laptops),
+     filter:  tcp.port == 5014   -> start capture.
+  4. Window 1 / Laptop A :   MediaReceiver
+  5. Window 2 / Laptop B :   MediaSender
+        receiver IP : Enter (127.0.0.1) or Laptop A's IPv4
+        file        : song.mp3
+     Or:   MediaSender 127.0.0.1 song.mp3
+  6. Progress 10%..100% is shown on both sides, then
+        "Checksum MATCHED -> file received correctly"
+  7. Send the video:   MediaSender 127.0.0.1 clip.mp4
+  8. Open received_media\song.mp3 and received_media\clip.mp4 - they play
+     exactly like the originals.
+  9. Stop Wireshark. Observe:
+        - thousands of TCP segments (many with length = MSS, e.g. 1460)
+        - Statistics -> Conversations -> TCP: bytes = file size (+headers)
+        - Statistics -> I/O Graph: the throughput curve
+        - Analyze -> Expert Information: retransmissions (if any) on Wi-Fi
+     Save capture + screenshots.
+  Ctrl + C stops the receiver.
+
+CONCLUSION
+  Large binary audio/video files were transferred reliably over TCP; the
+  matching CRC-32 checksum proves that no byte was lost or changed.

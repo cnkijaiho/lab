@@ -1,0 +1,153 @@
+=====================================================================
+EXPERIMENT 9 : DYNAMIC ROUTING DEPLOYMENT VIA SINGLE-AREA OSPFv2
+=====================================================================
+(Done in Cisco Packet Tracer on Windows.)
+
+AIM
+  Configure OSPFv2 in a single area (area 0) on three routers and verify
+  that every LAN can reach every other LAN.
+
+TOPOLOGY (triangle)
+
+        PC1 - SW1 - [R1] G0/1 -------- G0/1 [R2] - SW2 - PC2
+                     G0/2 \              / G0/2
+                           \            /
+                       G0/1 \          / G0/2
+                              [  R3  ]
+                                 |  G0/0
+                                SW3 - PC3
+
+ADDRESS TABLE
+  Device  Interface  IP address     Mask              Network
+  R1      G0/0       192.168.1.1    255.255.255.0     LAN 1
+  R1      G0/1       10.0.0.1       255.255.255.252   R1-R2 link 10.0.0.0/30
+  R1      G0/2       10.0.0.9       255.255.255.252   R1-R3 link 10.0.0.8/30
+  R2      G0/0       192.168.2.1    255.255.255.0     LAN 2
+  R2      G0/1       10.0.0.2       255.255.255.252   R1-R2 link
+  R2      G0/2       10.0.0.5       255.255.255.252   R2-R3 link 10.0.0.4/30
+  R3      G0/0       192.168.3.1    255.255.255.0     LAN 3
+  R3      G0/1       10.0.0.10      255.255.255.252   R1-R3 link
+  R3      G0/2       10.0.0.6       255.255.255.252   R2-R3 link
+  PC1     NIC        192.168.1.10   255.255.255.0     gateway 192.168.1.1
+  PC2     NIC        192.168.2.10   255.255.255.0     gateway 192.168.2.1
+  PC3     NIC        192.168.3.10   255.255.255.0     gateway 192.168.3.1
+
+---------------------------------------------------------------------
+STEP 1 : BUILD
+---------------------------------------------------------------------
+  1. Drag 3 x 2911 routers, 3 x 2960 switches, 3 PCs.
+  2. Cables (lightning icon):
+       Copper Cross-Over : R1 G0/1 - R2 G0/1,  R1 G0/2 - R3 G0/1,
+                           R2 G0/2 - R3 G0/2
+       Copper Straight   : R1 G0/0 - SW1 Gig0/1,  SW1 Fa0/1 - PC1
+                           R2 G0/0 - SW2 Gig0/1,  SW2 Fa0/1 - PC2
+                           R3 G0/0 - SW3 Gig0/1,  SW3 Fa0/1 - PC3
+  3. Set PC IP / mask / gateway: PC -> Desktop -> IP Configuration.
+
+---------------------------------------------------------------------
+STEP 2 : INTERFACE IP ADDRESSES  (each router -> CLI)
+---------------------------------------------------------------------
+R1:
+  enable
+  configure terminal
+  hostname R1
+  interface g0/0
+   ip address 192.168.1.1 255.255.255.0
+   no shutdown
+  interface g0/1
+   ip address 10.0.0.1 255.255.255.252
+   no shutdown
+  interface g0/2
+   ip address 10.0.0.9 255.255.255.252
+   no shutdown
+  exit
+
+R2:
+  enable
+  configure terminal
+  hostname R2
+  interface g0/0
+   ip address 192.168.2.1 255.255.255.0
+   no shutdown
+  interface g0/1
+   ip address 10.0.0.2 255.255.255.252
+   no shutdown
+  interface g0/2
+   ip address 10.0.0.5 255.255.255.252
+   no shutdown
+  exit
+
+R3:
+  enable
+  configure terminal
+  hostname R3
+  interface g0/0
+   ip address 192.168.3.1 255.255.255.0
+   no shutdown
+  interface g0/1
+   ip address 10.0.0.10 255.255.255.252
+   no shutdown
+  interface g0/2
+   ip address 10.0.0.6 255.255.255.252
+   no shutdown
+  exit
+
+---------------------------------------------------------------------
+STEP 3 : OSPF CONFIGURATION (process 10, area 0, wildcard masks)
+---------------------------------------------------------------------
+R1(config):
+  router ospf 10
+   router-id 1.1.1.1
+   network 192.168.1.0 0.0.0.255 area 0
+   network 10.0.0.0 0.0.0.3 area 0
+   network 10.0.0.8 0.0.0.3 area 0
+   passive-interface g0/0
+   end
+  copy running-config startup-config
+
+R2(config):
+  router ospf 10
+   router-id 2.2.2.2
+   network 192.168.2.0 0.0.0.255 area 0
+   network 10.0.0.0 0.0.0.3 area 0
+   network 10.0.0.4 0.0.0.3 area 0
+   passive-interface g0/0
+   end
+  copy running-config startup-config
+
+R3(config):
+  router ospf 10
+   router-id 3.3.3.3
+   network 192.168.3.0 0.0.0.255 area 0
+   network 10.0.0.4 0.0.0.3 area 0
+   network 10.0.0.8 0.0.0.3 area 0
+   passive-interface g0/0
+   end
+  copy running-config startup-config
+
+  You will see messages like  "%OSPF-5-ADJCHG: ... from LOADING to FULL".
+
+---------------------------------------------------------------------
+STEP 4 : VERIFY
+---------------------------------------------------------------------
+  show ip ospf neighbor          (2 neighbours per router, state FULL)
+  show ip route                  (routes marked "O" learnt by OSPF)
+  show ip route ospf
+  show ip protocols              (router-id, networks, passive interfaces)
+  show ip ospf interface brief   (cost, state DR/BDR)
+  show ip ospf database          (LSAs)
+
+  PC1> ping 192.168.2.10         -> success
+  PC1> ping 192.168.3.10         -> success
+  PC1> tracert 192.168.3.10      -> goes R1 -> R3 directly (lowest cost)
+
+  FAILOVER TEST: delete the R1-R3 cable (or R1: interface g0/2 ->
+  shutdown). After a few seconds run  tracert 192.168.3.10  again ->
+  path is now R1 -> R2 -> R3. OSPF re-converged automatically.
+
+  Simulation mode -> Edit Filters -> show only OSPF -> watch Hello packets
+  every 10 s. Save as Exp9_OSPF.pkt + screenshots.
+
+CONCLUSION
+  OSPF (link-state, metric = cost based on bandwidth) automatically built
+  the routing tables and found an alternate path when a link failed.
