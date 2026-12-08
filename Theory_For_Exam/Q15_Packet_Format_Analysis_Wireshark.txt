@@ -1,0 +1,98 @@
+=====================================================================
+Q15. ANALYZE PACKET FORMATS OF ETHERNET, IP, TCP AND UDP USING
+     WIRESHARK FOR WIRED AND WIRELESS NETWORKS
+=====================================================================
+
+AIM
+  To capture traffic on a wired and a wireless network using Wireshark
+  and study every field of the Ethernet, IPv4, TCP and UDP headers.
+
+THEORY
+
+1. Wireshark
+   A free, open-source packet analyzer. It puts the network card in
+   promiscuous mode (using Npcap/libpcap), captures frames and decodes
+   every protocol layer.
+   Panes: Packet List (one row per frame), Packet Details (layer tree),
+   Packet Bytes (hex + ASCII).
+   Capture filter (before capture): host 192.168.1.5, port 80
+   Display filter (after capture): ip.addr==192.168.1.5, tcp, udp,
+   tcp.port==80, dns, arp, icmp, tcp.flags.syn==1
+   Fiddler is a similar tool but only for HTTP/HTTPS (web proxy).
+
+2. Encapsulation (TCP/IP model)
+   Application data
+   -> TCP/UDP segment (Transport header added)
+   -> IP packet (IP header)
+   -> Ethernet frame (Ethernet header + FCS trailer)
+   -> bits on the wire.
+
+3. ETHERNET II frame (IEEE 802.3) - Data Link Layer
+   | Preamble 7 | SFD 1 | Dest MAC 6 | Src MAC 6 | Type 2 |
+   | Data 46-1500 | FCS 4 |
+   Preamble/SFD: synchronization (not shown in Wireshark).
+   Destination / Source MAC: 48-bit hardware addresses
+     (ff:ff:ff:ff:ff:ff = broadcast).
+   EtherType: 0x0800 IPv4, 0x0806 ARP, 0x86DD IPv6.
+   Data: 46 to 1500 bytes (padding if less than 46). MTU = 1500.
+   FCS: CRC-32 for error detection.
+   Frame size 64 to 1518 bytes.
+
+4. IPv4 header (20-60 bytes) - Network Layer
+   Version (4) = 4 | IHL (4) header length in 32-bit words (5 = 20 B)
+   DSCP/ECN (8) - type of service / priority
+   Total Length (16) - header + data, max 65,535
+   Identification (16), Flags (3: reserved, DF, MF), Fragment Offset (13)
+     - used for fragmentation and reassembly
+   TTL (8) - decremented by each router; 0 -> discarded (ICMP Time
+     Exceeded). Windows default 128, Linux 64.
+   Protocol (8) - 1 ICMP, 6 TCP, 17 UDP, 89 OSPF
+   Header Checksum (16) - covers header only
+   Source IP (32), Destination IP (32), Options (0-40 bytes)
+
+5. TCP header (20-60 bytes) - Transport Layer
+   Source port (16), Destination port (16)
+   Sequence number (32) - number of the first data byte
+   Acknowledgment number (32) - next byte expected
+   Header length / Data offset (4), Reserved
+   Flags: URG, ACK, PSH, RST, SYN, FIN (and CWR, ECE)
+   Window size (16) - flow control (receiver buffer space)
+   Checksum (16) - header + data + pseudo-header
+   Urgent pointer (16), Options (MSS, window scale, SACK, timestamps)
+
+6. UDP header (8 bytes)
+   Source port (16), Destination port (16), Length (16), Checksum (16)
+
+7. Wired vs wireless capture
+   Wired (Ethernet adapter): frames appear as Ethernet II.
+   Wireless (Wi-Fi adapter): in normal (managed) mode Windows shows the
+   Wi-Fi frames converted to Ethernet II, so the same fields are seen.
+   In monitor mode (Linux / special adapters) the real IEEE 802.11 frame
+   is seen: Frame Control, Duration, Address 1-4 (receiver, transmitter,
+   BSSID...), Sequence Control, plus radiotap info (signal strength,
+   channel, data rate). Wireless shows more retransmissions and higher
+   delay variation.
+
+PROCEDURE (summary)
+  1. Open Wireshark, start capture on Ethernet, then on Wi-Fi.
+  2. Generate traffic: ping, open a website, nslookup, run the TCP/UDP
+     programs.
+  3. Stop; apply filters eth, ip, tcp, udp; select a packet and expand
+     each layer; note every field value in the observation table.
+  4. Compare wired and wireless captures.
+
+CONCLUSION
+  Packets were captured on wired and wireless networks and the fields of
+  the Ethernet, IPv4, TCP and UDP headers were identified and explained,
+  showing encapsulation across the layers.
+
+VIVA QUESTIONS
+  Q. Size of Ethernet header?  A. 14 bytes (+4 FCS).
+  Q. EtherType of IPv4 / ARP?  A. 0x0800 / 0x0806.
+  Q. Minimum IPv4 header?  A. 20 bytes (IHL = 5).
+  Q. Protocol number of TCP / UDP?  A. 6 / 17.
+  Q. Which TCP flags open and close a connection?  A. SYN / FIN.
+  Q. Capture filter vs display filter?  A. Capture filter limits what is
+     recorded; display filter only hides packets already captured.
+  Q. What is promiscuous mode?  A. NIC accepts all frames, not only
+     those addressed to it.

@@ -1,0 +1,101 @@
+=====================================================================
+Q14. UDP BERKELEY SOCKETS : FILE TRANSFER
+     (Script, Text, Audio and Video - one file each)
+     with Wireshark capture in peer-to-peer mode
+=====================================================================
+
+AIM
+  To write a program using UDP Berkeley sockets to transfer a script,
+  a text, an audio and a video file between two machines, and to analyse
+  the datagrams in Wireshark.
+
+THEORY
+
+1. UDP (User Datagram Protocol) - RFC 768
+   - Connectionless: no handshake, each datagram is independent.
+   - Unreliable: no ACK, no retransmission, no ordering, no flow or
+     congestion control. Datagrams may be lost, duplicated or reordered.
+   - Message oriented: message boundaries are preserved (one sendto() =
+     one datagram = one recvfrom()).
+   - Fast and light: header is only 8 bytes.
+   - Used by DNS (53), DHCP (67/68), TFTP (69), SNMP, VoIP, video
+     streaming, online games.
+
+2. UDP header (8 bytes)
+   | Source port (16) | Destination port (16) |
+   | Length (16)      | Checksum (16)         |
+   Length = header + data. Checksum covers a pseudo-header (IPs) + header
+   + data; optional in IPv4.
+
+3. UDP socket primitives
+   socket(AF_INET, SOCK_DGRAM, 0)
+   bind()       (receiver binds to a known port)
+   sendto(sock, buf, len, 0, &destAddr, addrLen)
+   recvfrom(sock, buf, len, 0, &srcAddr, &addrLen)
+   close()
+   No listen(), accept() or connect() needed.
+
+      RECEIVER                     SENDER
+      socket()                     socket()
+      bind(port 5015)                 |
+      recvfrom()  <--- datagram --- sendto()
+      sendto(ACK) ---- datagram --> recvfrom()
+
+4. Problems when sending files with UDP and the solution used
+   A file is larger than one datagram (max 65,507 bytes; to avoid IP
+   fragmentation keep below MTU, here 1400-byte chunks). Because UDP may
+   lose or reorder chunks, the program adds its own reliability at the
+   application layer (like TFTP):
+     - Each chunk carries a sequence number.
+     - Receiver sends an ACK for each chunk.
+     - Sender waits with a timeout (SO_RCVTIMEO) and resends if no ACK
+       (Stop-and-Wait ARQ).
+     - Receiver ignores duplicate chunks.
+     - First packet carries file name and size; last packet marks END.
+     - A CRC-32 of the whole file confirms the copy is identical.
+
+5. TCP vs UDP
+                   TCP                         UDP
+   Connection      Connection-oriented         Connectionless
+   Reliability     Reliable (ACK, retransmit)  Unreliable
+   Ordering        Guaranteed                  Not guaranteed
+   Header          20-60 bytes                 8 bytes
+   Speed           Slower                      Faster
+   Boundaries      Byte stream                 Message (datagram)
+   Flow/congestion Yes                         No
+   Examples        HTTP, FTP, SMTP, SSH        DNS, DHCP, VoIP, games
+
+6. Wireshark analysis
+   Filter: udp.port == 5015.
+   No SYN/FIN - data starts immediately. Each row is one datagram; the
+   UDP header shows ports, length and checksum. Note the alternating
+   DATA chunks and small ACK datagrams, and any repeated chunk after a
+   timeout.
+
+ALGORITHM
+  Sender:
+   1. Create UDP socket; set receive timeout.
+   2. Send header (name, size); wait for ACK (resend on timeout).
+   3. For seq = 0,1,2...: read 1400 bytes, send [seq|data], wait for
+      ACK(seq), resend on timeout.
+   4. Send END; repeat for each of the 4 files.
+  Receiver:
+   1. Create UDP socket; bind to 5015.
+   2. recvfrom; if header -> create file; if data with expected seq ->
+      write and advance; always send ACK(seq).
+   3. On END close the file, print size and CRC.
+
+CONCLUSION
+  Script, text, audio and video files were transferred using UDP sockets.
+  Since UDP is unreliable, sequence numbers, ACKs and timeouts were added
+  in the application, and all four files were received correctly. The
+  connectionless datagrams were observed in Wireshark.
+
+VIVA QUESTIONS
+  Q. Size of UDP header?  A. 8 bytes.
+  Q. Which calls are used instead of send/recv?  A. sendto / recvfrom.
+  Q. Does UDP need listen/accept?  A. No, it is connectionless.
+  Q. How did you make UDP reliable?  A. Sequence numbers, ACKs, timeout
+     and retransmission at the application layer.
+  Q. Name protocols that use UDP.  A. DNS, DHCP, TFTP, SNMP, RTP.
+  Q. Maximum UDP payload?  A. 65,507 bytes (IPv4).

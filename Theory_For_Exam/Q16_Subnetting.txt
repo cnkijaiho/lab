@@ -1,0 +1,95 @@
+=====================================================================
+Q16. IMPLEMENT SUBNETTING AND TEST IP ADDRESSING SCHEMES
+     USING CISCO PACKET TRACER
+=====================================================================
+
+AIM
+  To divide a given network (192.168.10.0/24) into subnets, assign IP
+  addresses to the hosts of each subnet, build the network in Cisco
+  Packet Tracer, and test the addressing scheme with ping.
+
+THEORY
+
+1. IPv4 address
+   32-bit address written as four decimal octets: 192.168.10.65.
+   It has two parts: NETWORK ID (identifies the network) and HOST ID
+   (identifies the device in that network). The subnet mask tells where
+   the split is (1s = network, 0s = host).
+
+2. Classful addressing
+   Class  First octet  Default mask        Prefix  Networks / hosts
+   A      1 - 126      255.0.0.0           /8      126 / 16,777,214
+   B      128 - 191    255.255.0.0         /16     16,384 / 65,534
+   C      192 - 223    255.255.255.0       /24     2,097,152 / 254
+   D      224 - 239    Multicast
+   E      240 - 255    Reserved / experimental
+   127.x.x.x = loopback. Private: 10/8, 172.16/12, 192.168/16.
+
+3. Subnetting
+   Dividing one large network into smaller networks (subnets) by
+   BORROWING bits from the host part.
+   Advantages: less broadcast traffic, better security and management,
+   efficient use of addresses, easier troubleshooting.
+
+   Formulas (n = bits borrowed, h = host bits left):
+     Number of subnets         = 2^n
+     Usable hosts per subnet   = 2^h - 2   (minus network and broadcast)
+     Block size (increment)    = 256 - value of the interesting octet of
+                                 the new mask  (= 2^h for the last octet)
+     Network address  = first address of the block (host bits all 0)
+     Broadcast address= last address of the block (host bits all 1)
+     First host = network + 1, Last host = broadcast - 1
+
+4. CIDR (Classless Inter-Domain Routing)
+   Writes the mask as a prefix length: /26 = 26 ones =
+   255.255.255.192. Removes class boundaries; allows supernetting
+   (route aggregation).
+
+5. Worked example: 192.168.10.0/24 into 4 subnets
+   Need 4 subnets -> 2^n >= 4 -> n = 2 bits borrowed.
+   New prefix = /24 + 2 = /26 -> mask 255.255.255.192.
+   Host bits = 6 -> hosts = 2^6 - 2 = 62 per subnet.
+   Block size = 256 - 192 = 64.
+
+   Subnet  Network          First host      Last host       Broadcast
+   1       192.168.10.0     192.168.10.1    192.168.10.62   192.168.10.63
+   2       192.168.10.64    192.168.10.65   192.168.10.126  192.168.10.127
+   3       192.168.10.128   192.168.10.129  192.168.10.190  192.168.10.191
+   4       192.168.10.192   192.168.10.193  192.168.10.254  192.168.10.255
+
+   Usually the first host of each subnet is the router (gateway) address.
+
+6. VLSM (Variable Length Subnet Mask)
+   Different subnets get different mask sizes according to need
+   (e.g. /26 for 50 hosts, /27 for 25 hosts, /30 for router-to-router
+   links with 2 hosts). Allocate the largest subnet first. Saves
+   addresses compared to fixed-length subnetting.
+
+7. Testing in Packet Tracer
+   - Router with 4 interfaces (or a router-on-a-stick) - each interface
+     is the gateway of one subnet: g0/0 192.168.10.1/26, g0/1
+     192.168.10.65/26, etc.
+   - Each subnet: one switch and PCs with IP, mask 255.255.255.192 and
+     the correct gateway.
+   - ping within a subnet (works without router), ping across subnets
+     (needs the router), check show ip route (C and L routes).
+   - Wrong mask / wrong gateway gives "Request timed out" or
+     "Destination host unreachable" - this tests the scheme.
+   The SubnetCalculator.cpp program prints this table automatically.
+
+CONCLUSION
+  The network 192.168.10.0/24 was divided into four /26 subnets of 62
+  hosts each. Addresses were assigned and the network was built in Packet
+  Tracer; ping between hosts in the same and different subnets confirmed
+  that the addressing scheme was correct.
+
+VIVA QUESTIONS
+  Q. What is subnetting?  A. Dividing a network into smaller networks by
+     borrowing host bits.
+  Q. Why subtract 2 from hosts?  A. Network and broadcast addresses
+     cannot be given to hosts.
+  Q. Mask for /27?  A. 255.255.255.224 (32 addresses, 30 hosts).
+  Q. Best mask for a point-to-point link?  A. /30 (2 usable hosts).
+  Q. What is CIDR?  A. Classless addressing with prefix length notation.
+  Q. What is VLSM?  A. Using different masks for different subnets.
+  Q. Broadcast address of 192.168.10.70/26?  A. 192.168.10.127.

@@ -1,0 +1,106 @@
+=====================================================================
+Q5. ERROR DETECTION AND CORRECTION USING CRC
+    (Cyclic Redundancy Check) with Wireshark capture
+=====================================================================
+
+AIM
+  To write a program that generates a CRC code word for given data and a
+  generator polynomial, sends it to a receiver over a socket, detects
+  errors at the receiver (and corrects a single-bit error), and to
+  capture the packets using Wireshark.
+
+THEORY
+
+1. CRC
+   CRC is a powerful error-detection method based on binary (modulo-2)
+   polynomial division. It is used in Ethernet (CRC-32 in the FCS field),
+   Wi-Fi, HDLC, USB, ZIP files and hard disks.
+   The sender appends a remainder (CRC) to the data so that the whole
+   code word is exactly divisible by an agreed GENERATOR (divisor).
+
+2. Polynomial representation
+   A bit string is written as a polynomial: 1101 = x^3 + x^2 + 1.
+   Generator g(x) of degree r has r+1 bits; the CRC has r bits.
+   Common generators:
+     CRC-8      x^8 + x^2 + x + 1
+     CRC-16     x^16 + x^15 + x^2 + 1
+     CRC-CCITT  x^16 + x^12 + x^5 + 1
+     CRC-32     used in Ethernet (IEEE 802.3)
+
+3. Modulo-2 arithmetic
+   Addition and subtraction = XOR, no carry and no borrow.
+   0+0=0, 0+1=1, 1+0=1, 1+1=0.
+
+4. CRC generation (sender)
+   1. Data = m bits, generator = r+1 bits.
+   2. Append r zeros to the data.
+   3. Divide by the generator using modulo-2 division.
+   4. The r-bit remainder is the CRC.
+   5. Code word = data followed by CRC (replace the zeros).
+
+5. CRC checking (receiver)
+   Divide the received code word by the same generator.
+   Remainder = 0 -> no error (accept).  Remainder != 0 -> error (reject).
+
+6. Worked example
+   Data = 1101011011, generator = 10011 (x^4 + x + 1), r = 4.
+   Dividend = 1101011011 0000
+   Modulo-2 division gives remainder = 1110.
+   Transmitted code word = 1101011011 1110.
+   Receiver divides 11010110111110 by 10011 -> remainder 0000 -> OK.
+   If any bit flips, the remainder becomes non-zero -> error detected.
+
+   Small example: data 1001, generator 1011 (r = 3)
+     1001000 / 1011:
+       1001 XOR 1011 = 0010 -> bring down -> 0100 -> 0 ...
+     remainder = 110 -> code word = 1001110.
+
+7. Error-detecting capability
+   A CRC with a good generator of degree r detects:
+     - all single-bit errors
+     - all double-bit errors (if g(x) is chosen properly)
+     - all odd numbers of errors if g(x) has factor (x+1)
+     - all burst errors of length <= r
+     - most longer bursts (probability 1 - (1/2)^r)
+   CORRECTION: CRC is mainly for detection. A single-bit error can be
+   corrected by trying to flip each bit and checking which flip gives a
+   zero remainder (done in this program); normally the receiver discards
+   the frame and asks for retransmission (ARQ).
+
+8. CRC vs other methods
+   Parity  : detects odd number of errors only.
+   Checksum: 16-bit one's-complement sum (IP, TCP, UDP headers); weaker.
+   CRC     : strongest, implemented in hardware with shift registers
+             and XOR gates.
+
+9. Wireshark
+   Sender and receiver use TCP port 5002. Filter: tcp.port == 5002.
+   In every Ethernet frame Wireshark also shows (or hides) the 4-byte
+   FCS = CRC-32 added by the network card.
+
+ALGORITHM
+  Sender:
+   1. Read data bits and generator bits.
+   2. Append (generator length - 1) zeros.
+   3. Perform modulo-2 (XOR) division; get remainder.
+   4. Code word = data + remainder; optionally flip one bit; send.
+  Receiver:
+   1. Receive code word; divide by the generator.
+   2. If remainder is all zeros -> "No error", extract data.
+   3. Else -> "Error detected"; try flipping each bit to find the one
+      that gives remainder zero and correct it.
+
+CONCLUSION
+  CRC was implemented using modulo-2 division. Errors introduced in the
+  code word were detected at the receiver because the remainder was not
+  zero, and single-bit errors were corrected. The transfer was observed
+  in Wireshark.
+
+VIVA QUESTIONS
+  Q. Which operation is used in CRC division?  A. XOR (modulo-2).
+  Q. How many zeros are appended?  A. Degree of generator (bits - 1).
+  Q. Where is CRC used in Ethernet?  A. FCS field (4 bytes, CRC-32).
+  Q. When does the receiver accept the frame?  A. When the remainder is 0.
+  Q. Why must the generator's MSB and LSB be 1?  A. So that it has
+     degree r and can detect single-bit errors.
+  Q. CRC detects bursts of what length?  A. All bursts <= r bits.

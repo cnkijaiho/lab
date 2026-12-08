@@ -1,0 +1,104 @@
+=====================================================================
+Q3. SWITCH AND ROUTER CONFIGURATION USING CISCO PACKET TRACER
+    AND SWITCH PORT ASSIGNMENT
+=====================================================================
+
+AIM
+  To configure a Cisco switch and router (hostname, passwords, interfaces,
+  IP addresses), to assign switch ports to VLANs, and to verify
+  communication using Cisco Packet Tracer.
+
+THEORY
+
+1. Cisco Packet Tracer
+   A network simulation tool by Cisco Networking Academy. It lets us
+   build topologies with routers, switches, PCs and servers, configure
+   them through GUI or IOS CLI, and watch packets in Simulation mode.
+
+2. Cisco IOS command modes
+   User EXEC        Router>             basic show / ping
+   Privileged EXEC  Router#             (enable) all show, copy, debug
+   Global config    Router(config)#     (configure terminal)
+   Interface config Router(config-if)#  (interface g0/0)
+   Line config      Router(config-line)# (line console 0 / line vty 0 4)
+   exit = one level back, end / Ctrl+Z = back to privileged mode.
+
+3. Basic device configuration
+   hostname R1
+   enable secret cisco             (encrypted privileged password)
+   line console 0 -> password cisco -> login
+   line vty 0 4   -> password cisco -> login   (Telnet/SSH)
+   service password-encryption     (encrypts plain-text passwords)
+   banner motd #Authorized access only#
+   copy running-config startup-config   (save; running = RAM,
+                                         startup = NVRAM)
+
+4. Router interface configuration
+   interface GigabitEthernet0/0
+    ip address 192.168.10.1 255.255.255.0
+    no shutdown            (router interfaces are OFF by default)
+   A router port is a separate network (broadcast domain).
+
+5. Switch configuration
+   A Layer-2 switch forwards using the MAC table. It gets an IP only for
+   management (interface vlan 1 -> ip address ... -> no shutdown;
+   ip default-gateway ...).
+
+6. VLAN (Virtual LAN) and switch port assignment
+   A VLAN divides one physical switch into several logical LANs. Each VLAN
+   is a separate broadcast domain; hosts in different VLANs cannot talk
+   without a router.
+   Advantages: security, smaller broadcast domains, flexibility,
+   grouping by department instead of location.
+   Commands:
+     vlan 10           -> name SALES
+     vlan 20           -> name HR
+     interface fa0/1   -> switchport mode access
+                       -> switchport access vlan 10
+   Access port : carries ONE VLAN (connects a PC).
+   Trunk port  : carries MANY VLANs with IEEE 802.1Q tags (switch-switch
+                 or switch-router). switchport mode trunk.
+   VLAN 1 = default VLAN. show vlan brief lists ports per VLAN.
+
+7. Inter-VLAN routing (Router-on-a-stick)
+   One router port connected to a switch trunk port, divided into
+   sub-interfaces, one per VLAN:
+     interface g0/0.10
+      encapsulation dot1Q 10
+      ip address 192.168.10.1 255.255.255.0
+     interface g0/0.20
+      encapsulation dot1Q 20
+      ip address 192.168.20.1 255.255.255.0
+   The PCs use the sub-interface IP as their default gateway.
+
+8. Verification commands
+   show running-config, show ip interface brief, show vlan brief,
+   show interfaces trunk, show mac address-table, show ip route, ping.
+
+PROCEDURE (summary)
+  1. Place a 2911 router, a 2960 switch and 4 PCs; connect PCs to switch
+     (straight-through) and switch Gig0/1 to router G0/0.
+  2. Set hostnames, passwords and banner; save configuration.
+  3. Create VLAN 10 and VLAN 20, assign Fa0/1-2 to VLAN 10 and Fa0/3-4
+     to VLAN 20; make Gig0/1 a trunk.
+  4. Configure router sub-interfaces with dot1Q; give PCs IP and gateway.
+  5. Ping within a VLAN and between VLANs; verify with show commands.
+
+CONCLUSION
+  The switch and router were configured using IOS commands, switch ports
+  were assigned to VLANs, and inter-VLAN routing was achieved using a
+  router-on-a-stick. Connectivity was verified with ping.
+
+VIVA QUESTIONS
+  Q. Difference between running-config and startup-config?
+     A. Running is in RAM (current), startup is in NVRAM (used at boot).
+  Q. enable password vs enable secret?  A. secret is MD5/encrypted.
+  Q. What is a VLAN?  A. A logical broadcast domain on a switch.
+  Q. Access vs trunk port?  A. Access = one VLAN, trunk = many VLANs
+     tagged with 802.1Q.
+  Q. Why "no shutdown"?  A. Router interfaces are administratively down
+     by default.
+  Q. What is router-on-a-stick?  A. Inter-VLAN routing using one physical
+     router interface split into sub-interfaces.
+  Q. Which cable connects a PC to the router console?  A. Rollover
+     (console) cable.

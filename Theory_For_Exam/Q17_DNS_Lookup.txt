@@ -1,0 +1,93 @@
+=====================================================================
+Q17. DNS LOOKUP PROGRAM : given a URL return its IP address and
+     given an IP address return its URL (host name)
+=====================================================================
+
+AIM
+  To write a program that performs DNS lookup: for a host name / URL it
+  returns the IP address(es) (forward lookup), and for an IP address it
+  returns the host name (reverse lookup).
+
+THEORY
+
+1. DNS (Domain Name System)
+   People remember names (www.google.com); computers route using IP
+   addresses (142.250.x.x). DNS is a distributed, hierarchical database
+   that translates names to IP addresses and back. It is an Application
+   Layer protocol using UDP port 53 (TCP 53 for large replies and zone
+   transfers).
+
+2. DNS hierarchy (domain name space)
+   Root (.)  ->  Top-Level Domains (TLD): .com .org .in .edu
+            ->  Second-level domains: google.com, example.org
+            ->  Sub-domains / hosts: www.google.com, mail.google.com
+   A FQDN (Fully Qualified Domain Name) ends at the root: www.google.com.
+   Servers: Root name servers (13 named sets), TLD servers,
+   Authoritative servers (hold the real records), Local / recursive
+   resolver (ISP or 8.8.8.8).
+
+3. Resolution process
+   1. Program asks the OS resolver; it checks its cache and hosts file.
+   2. Query goes to the local DNS server (recursive query).
+   3. Local server asks root -> TLD -> authoritative server
+      (iterative queries) and caches the answer for its TTL.
+   4. Answer returns to the client.
+   Recursive query: server must give the final answer.
+   Iterative query: server gives a referral to the next server.
+
+4. Resource records
+   A      name -> IPv4 address
+   AAAA   name -> IPv6 address
+   CNAME  alias -> canonical (real) name
+   MX     mail server of a domain
+   NS     name server of a domain
+   PTR    IP address -> name (reverse lookup)
+   SOA    start of authority (zone info), TXT text records.
+
+5. Forward and reverse lookup
+   Forward lookup : name -> IP (A / AAAA records).
+   Reverse lookup : IP -> name (PTR record). The IP is written in reverse
+   under a special domain:
+     8.8.8.8  -> 8.8.8.8.in-addr.arpa  -> dns.google
+     IPv6 uses ip6.arpa.
+   Not every IP has a PTR record, so reverse lookup may fail.
+
+6. Socket API functions used
+   getaddrinfo(host, NULL, &hints, &res)  - forward lookup; returns a
+     linked list of addresses (IPv4 and IPv6); ai_canonname gives the
+     canonical name when AI_CANONNAME is set.
+   getnameinfo(addr, len, host, size, NULL, 0, NI_NAMEREQD) - reverse
+     lookup (PTR).
+   inet_pton() / inet_ntop() - convert text IP <-> binary.
+   freeaddrinfo() - free the list. (Older: gethostbyname,
+   gethostbyaddr.) On Windows WSAStartup must be called first.
+
+7. DNS message format (seen in Wireshark, filter "dns")
+   Header (ID, flags QR/opcode/AA/TC/RD/RA/rcode, counts) +
+   Question + Answer + Authority + Additional sections.
+   A query and its response have the same transaction ID.
+
+ALGORITHM
+  1. Initialise sockets (WSAStartup on Windows).
+  2. Read input from the user (loop until "exit").
+  3. If the input is a valid IP address (inet_pton succeeds):
+       call getnameinfo -> print host name, or "no PTR record".
+  4. Else treat it as a host name (strip "http://", path):
+       call getaddrinfo with AF_UNSPEC and AI_CANONNAME ->
+       print canonical name and every IPv4 (A) and IPv6 (AAAA) address.
+  5. Free the result list; repeat. 6. Clean up and stop.
+
+CONCLUSION
+  A DNS lookup program was implemented using getaddrinfo() and
+  getnameinfo(). Host names were resolved to their IPv4/IPv6 addresses and
+  IP addresses were resolved to host names using PTR records.
+
+VIVA QUESTIONS
+  Q. Port used by DNS?  A. 53 (UDP mostly, TCP for big replies).
+  Q. Record for name -> IPv4?  A. A record. IPv6?  A. AAAA.
+  Q. Record for reverse lookup?  A. PTR.
+  Q. What is in-addr.arpa?  A. Special domain for IPv4 reverse lookup.
+  Q. Recursive vs iterative query?  A. Recursive = final answer
+     required; iterative = referral allowed.
+  Q. Which command does DNS lookup?  A. nslookup (Windows), dig (Linux).
+  Q. What is a CNAME?  A. An alias pointing to the canonical name.

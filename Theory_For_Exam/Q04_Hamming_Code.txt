@@ -1,0 +1,101 @@
+=====================================================================
+Q4. ERROR DETECTION AND CORRECTION FOR 7/8-BIT ASCII CODES USING
+    HAMMING CODE (with Wireshark capture in peer-to-peer mode)
+=====================================================================
+
+AIM
+  To write a program that encodes 7/8-bit ASCII characters with Hamming
+  code, sends them from a sender to a receiver over a TCP socket, detects
+  and corrects single-bit errors at the receiver, and to capture the
+  packets with Wireshark.
+
+THEORY
+
+1. Errors
+   During transmission bits may change because of noise.
+   Single-bit error : only one bit of the data unit changes.
+   Burst error      : two or more bits change (more common).
+   Redundancy: extra (check) bits are added so the receiver can detect
+   or correct errors.
+   Detection  : find out that an error happened (parity, checksum, CRC).
+   Correction : also find WHICH bit is wrong and fix it (Hamming code).
+   Forward Error Correction (FEC) = receiver corrects by itself.
+   Retransmission (ARQ) = receiver asks the sender to resend.
+
+2. Hamming distance
+   Number of positions in which two code words differ
+   (d(10101, 11110) = 3). For a code with minimum distance dmin:
+     detect up to s errors  : dmin = s + 1
+     correct up to t errors : dmin = 2t + 1
+   Hamming code has dmin = 3, so it CORRECTS 1-bit errors (detects 2).
+
+3. Number of parity (redundant) bits r for m data bits
+     2^r >= m + r + 1
+   m = 7 (ASCII)  -> r = 4  -> code word = 11 bits  (Hamming (11,7))
+   m = 8          -> r = 4  -> code word = 12 bits
+   m = 4          -> r = 3  -> (7,4) Hamming code
+
+4. Position of parity bits
+   Parity bits are at positions that are powers of 2: 1, 2, 4, 8 ...
+   Data bits fill the remaining positions 3, 5, 6, 7, 9, 10, 11 ...
+   Each parity bit checks the positions whose binary number has that
+   bit set:
+     P1 checks 1,3,5,7,9,11       (bit 0 set)
+     P2 checks 2,3,6,7,10,11      (bit 1 set)
+     P4 checks 4,5,6,7,12         (bit 2 set)
+     P8 checks 8,9,10,11,12       (bit 3 set)
+   Even parity: the parity bit makes the number of 1s in its group even.
+
+5. Error detection and correction at receiver
+   Recalculate each parity check: C1, C2, C4, C8 (0 = OK, 1 = fail).
+   Syndrome = C8 C4 C2 C1 (binary).
+     Syndrome = 0      -> no error
+     Syndrome = k      -> bit at position k is wrong; invert it.
+
+6. Worked example (7-bit data 1001101 = 'M')
+   Positions : 11 10  9  8  7  6  5  4  3  2  1
+   Bits      :  1  0  0 P8  1  1  0 P4  1 P2 P1
+   P1 (1,3,5,7,9,11): 1,0,1,0,1 -> three 1s -> P1 = 1
+   P2 (2,3,6,7,10,11): 1,1,1,0,1 -> four 1s -> P2 = 0
+   P4 (4,5,6,7): 0,1,1 -> two 1s -> P4 = 0
+   P8 (8,9,10,11): 0,0,1 -> one 1 -> P8 = 1
+   Code word sent: 1 0 0 1 1 1 0 0 1 0 1
+   If bit 6 flips, receiver gets syndrome 0110 = 6 -> flip bit 6 back.
+   (The program shows positions numbered left to right; the method is
+   the same.)
+
+7. Socket communication (peer to peer)
+   Sender (client) and receiver (server) are connected with a TCP socket
+   (port 5001). The sender transmits the code word as text; one bit may
+   be flipped on purpose to simulate noise. Wireshark filter:
+   tcp.port == 5001 shows the 3-way handshake, the data segments carrying
+   the code words, ACKs and FIN.
+
+ALGORITHM
+  Sender:
+   1. Read a character / text; convert each character to 7 (or 8) bits.
+   2. Place data bits at non-power-of-2 positions.
+   3. Compute every parity bit with even parity.
+   4. Optionally flip one bit (error simulation).
+   5. Send the code word to the receiver over TCP.
+  Receiver:
+   1. Accept the connection and read each code word.
+   2. Recompute the parity checks and build the syndrome.
+   3. If syndrome != 0, invert that bit and report the error position.
+   4. Remove parity bits, convert to ASCII and print the character.
+
+CONCLUSION
+  Hamming code was implemented for 7/8-bit ASCII data. The receiver
+  located single-bit errors using the syndrome and corrected them. The
+  TCP packets carrying the code words were observed in Wireshark.
+
+VIVA QUESTIONS
+  Q. How many parity bits for 7 data bits?  A. 4 (2^4 >= 7+4+1).
+  Q. Where are parity bits placed?  A. At positions 1, 2, 4, 8 ...
+  Q. What is the syndrome?  A. The binary number formed by the failed
+     checks; it gives the error position.
+  Q. Can Hamming code correct a 2-bit error?  A. No; it can only detect
+     it (dmin = 3). SEC-DED Hamming adds an overall parity bit.
+  Q. Difference between detection and correction?  A. Detection only
+     tells an error happened; correction finds and fixes it.
+  Q. Minimum Hamming distance of Hamming code?  A. 3.

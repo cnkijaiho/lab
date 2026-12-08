@@ -1,0 +1,102 @@
+=====================================================================
+Q19. TCP BERKELEY SOCKETS : MULTITHREADED CHAT
+     with Wireshark capture in peer-to-peer mode
+=====================================================================
+
+AIM
+  To write a multithreaded chat application using TCP socket primitives
+  in which a server handles many clients at the same time, each client
+  can send and receive messages simultaneously, and to analyse the
+  traffic in Wireshark.
+
+THEORY
+
+1. Process and thread
+   Process: a program in execution with its own memory.
+   Thread : a lightweight unit of execution inside a process; threads
+   share the same memory (global data, open sockets) but have their own
+   stack and registers. Creating and switching threads is cheaper than
+   processes.
+   APIs: Windows CreateThread() / _beginthreadex(), POSIX
+   pthread_create(), C++11 std::thread.
+
+2. Why multithreading in a chat
+   recv() and accept() are BLOCKING calls. A single-threaded server would
+   be stuck waiting for one client. Using threads:
+   - SERVER: main thread loops on accept(); for every new client it
+     creates a new thread (one thread per client). That thread receives
+     the client's messages and BROADCASTS them to all other clients.
+     This is a CONCURRENT server.
+   - CLIENT: two threads - the main thread reads from the keyboard and
+     sends; a second thread waits on recv() and prints incoming
+     messages. So the user can type and receive at the same time
+     (full duplex).
+
+3. Synchronization
+   All client threads use a shared list of connected sockets. If two
+   threads change or read it at the same time, a RACE CONDITION occurs.
+   A MUTEX (Windows CRITICAL_SECTION / pthread_mutex_t / std::mutex)
+   gives mutual exclusion: lock before using the list, unlock after.
+   The section of code between them is the CRITICAL SECTION.
+   Deadlock: two threads waiting for each other's locks forever -
+   avoided by holding only one lock and for a short time.
+
+4. TCP primitives used
+   Server: socket, bind (port 5020), listen, accept (loop), recv, send,
+           close.  Client: socket, connect, send, recv, close.
+   TCP keeps each client's messages reliable and in order. Each message
+   ends with a newline because TCP is a byte stream.
+
+5. Architecture
+          Client A ----\                /---- thread A
+          Client B ------> Server main --+---- thread B   shared client
+          Client C ----/   (accept loop) \---- thread C   list + mutex
+   Message from A -> thread A -> broadcast to B and C.
+   "/quit" -> server removes the client and announces "left the chat".
+
+6. Iterative vs concurrent servers
+   Iterative : one client at a time (simple, slow for many clients).
+   Concurrent: multiple clients at once using threads, processes (fork)
+               or I/O multiplexing (select / poll / epoll).
+
+7. Wireshark analysis
+   Filter: tcp.port == 5020.
+   You see a separate TCP connection (3-way handshake) for each client,
+   each with a different client port number. One message from client A
+   appears as one segment A -> server followed by one segment server ->
+   each other client (broadcast). Statistics -> Conversations lists one
+   conversation per client.
+
+ALGORITHM
+  Server:
+   1. Create socket, bind 5020, listen; initialise mutex.
+   2. Loop: s = accept(); create thread handleClient(s).
+   handleClient:
+   3. recv the user name; lock, add s to list, unlock; announce join.
+   4. Loop: recv a line; if "/quit" or connection closed -> break;
+      broadcast "name: message" to all other sockets (under lock).
+   5. Lock, remove s, unlock; announce leave; close s.
+  Client:
+   1. Connect to server; send name.
+   2. Start receiver thread: loop recv and print.
+   3. Main thread: loop read line from keyboard and send; "/quit" ends.
+
+CONCLUSION
+  A multithreaded TCP chat was implemented. The server created a thread
+  for every client and broadcast messages to all others using a mutex to
+  protect the shared client list, and each client used separate threads
+  for sending and receiving. The multiple TCP connections were observed
+  in Wireshark.
+
+VIVA QUESTIONS
+  Q. Why threads in a chat server?  A. To serve many clients at once;
+     accept/recv are blocking.
+  Q. Thread vs process?  A. Threads share memory and are lighter.
+  Q. What is a race condition?  A. Wrong result when threads access
+     shared data at the same time without synchronization.
+  Q. What is a mutex?  A. A lock that allows only one thread in the
+     critical section.
+  Q. How does the client receive while typing?  A. A separate receiver
+     thread.
+  Q. Other way to handle many clients without threads?  A. select() /
+     poll() I/O multiplexing.

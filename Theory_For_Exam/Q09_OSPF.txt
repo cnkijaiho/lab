@@ -1,0 +1,97 @@
+=====================================================================
+Q9. DYNAMIC ROUTING DEPLOYMENT VIA SINGLE-AREA OSPFv2
+=====================================================================
+
+AIM
+  To configure OSPFv2 in a single area (area 0) on three routers in Cisco
+  Packet Tracer and verify that every LAN can reach every other LAN.
+
+THEORY
+
+1. Routing
+   Routing is choosing the path a packet takes from source network to
+   destination network. A router keeps a ROUTING TABLE (network, mask,
+   next hop, interface, metric, administrative distance).
+   Static routing  : routes typed manually by the administrator.
+   Dynamic routing : routers exchange information with a routing
+                     protocol and build their tables automatically.
+
+2. Classification of dynamic routing protocols
+   IGP (inside one AS): RIP, OSPF, EIGRP, IS-IS
+   EGP (between ASes): BGP
+   Distance vector : RIP (knows only distance and direction)
+   Link state      : OSPF, IS-IS (knows the whole topology)
+
+3. OSPF (Open Shortest Path First)
+   - Open standard link-state IGP (RFC 2328 for OSPFv2 / IPv4).
+   - Uses Dijkstra's Shortest Path First (SPF) algorithm.
+   - Metric = COST = reference bandwidth / interface bandwidth
+     (reference 100 Mbps: FastEthernet = 1, 10 Mbps = 10).
+   - Administrative distance = 110.
+   - Runs directly over IP (protocol number 89).
+   - Multicast addresses: 224.0.0.5 (all OSPF routers),
+     224.0.0.6 (DR / BDR).
+   - Classless: supports VLSM and CIDR; fast convergence; no hop limit.
+   - Sends updates only when a change occurs (triggered), plus a refresh
+     every 30 minutes.
+
+4. OSPF working
+   a) Neighbor discovery: Hello packets every 10 s (dead interval 40 s on
+      Ethernet). Routers become neighbors if area, hello/dead timers,
+      subnet and authentication match.
+   b) Adjacency and LSA flooding: routers exchange Link State
+      Advertisements (LSAs) describing their links.
+   c) Every router builds the same Link State Database (LSDB) = the map.
+   d) Each router runs SPF (Dijkstra) with itself as root to get the
+      shortest path tree.
+   e) Best routes are put into the routing table (marked "O").
+
+5. OSPF packet types
+   1 Hello, 2 Database Description (DBD), 3 Link State Request (LSR),
+   4 Link State Update (LSU), 5 Link State Acknowledgment (LSAck).
+
+6. Neighbor states
+   Down -> Init -> 2-Way -> ExStart -> Exchange -> Loading -> Full.
+
+7. Areas, Router ID, DR/BDR
+   Area 0 = backbone area. Single-area OSPF puts all routers in area 0.
+   Multi-area reduces LSDB size (ABR = Area Border Router).
+   Router ID: 32-bit number; chosen from router-id command, else highest
+   loopback IP, else highest active interface IP.
+   On multi-access networks (Ethernet) a Designated Router (DR) and
+   Backup DR are elected (highest priority, then highest router ID) to
+   reduce flooding.
+
+8. Configuration
+   router ospf 1                        (1 = local process ID)
+    router-id 1.1.1.1
+    network 192.168.1.0 0.0.0.255 area 0     (wildcard mask)
+    network 10.0.0.0 0.0.0.3 area 0
+    passive-interface g0/0  (optional: no Hellos to the LAN)
+   Wildcard mask = 255.255.255.255 - subnet mask.
+   Verification: show ip route (O routes), show ip ospf neighbor,
+   show ip protocols, show ip ospf interface, ping, tracert.
+
+PROCEDURE (summary)
+  1. Three 2911 routers connected in a line/triangle with serial or
+     Gigabit links; each router has one LAN with a switch and PC.
+  2. Configure interface IPs and no shutdown.
+  3. Enable OSPF process 1 and advertise all directly connected networks
+     in area 0.
+  4. Check neighbors are FULL and routing tables contain O routes.
+  5. Ping between PCs of different LANs; shut a link to see reconvergence.
+
+CONCLUSION
+  Single-area OSPFv2 was configured on three routers. The routers formed
+  neighbor adjacencies, exchanged LSAs, ran SPF and learned all remote
+  networks, so every LAN could reach every other LAN.
+
+VIVA QUESTIONS
+  Q. OSPF is which type of protocol?  A. Link-state IGP.
+  Q. Which algorithm does OSPF use?  A. Dijkstra's SPF.
+  Q. OSPF metric?  A. Cost (based on bandwidth).
+  Q. Administrative distance of OSPF?  A. 110.
+  Q. What is area 0?  A. Backbone area.
+  Q. Hello and dead timers?  A. 10 s and 40 s on Ethernet.
+  Q. What is a wildcard mask?  A. Inverse of subnet mask (0 = must match).
+  Q. Purpose of DR?  A. Reduces LSA flooding on multi-access networks.

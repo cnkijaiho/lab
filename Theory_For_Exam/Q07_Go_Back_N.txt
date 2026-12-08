@@ -1,0 +1,95 @@
+=====================================================================
+Q7. GO-BACK-N SLIDING WINDOW PROTOCOL
+    in peer-to-peer mode with Wireshark capture
+=====================================================================
+
+AIM
+  To write a program that simulates the Go-Back-N ARQ sliding window
+  protocol between a sender and a receiver, with lost frames and
+  retransmission of the whole window, and to capture the packets in
+  Wireshark.
+
+THEORY
+
+1. Need for pipelining
+   Stop-and-Wait sends one frame per round-trip time, wasting bandwidth.
+   Go-Back-N (GBN) lets the sender transmit several frames (up to the
+   window size N) before receiving an ACK, so the link stays busy.
+
+2. Windows and sequence numbers
+   m-bit sequence numbers: 0 .. 2^m - 1.
+   Sender window size  Ws <= 2^m - 1
+   Receiver window size Wr = 1
+   Example m = 3: numbers 0-7, maximum sender window = 7.
+
+   Sender variables:
+     Sf = first outstanding (unacknowledged) frame
+     Sn = next frame to send
+     Window = Sf ... Sf + Ws - 1
+   Receiver variable:
+     Rn = the only frame number it accepts next.
+
+3. Working
+   a) Sender sends frames Sf ... Sf+N-1 without waiting.
+   b) Receiver accepts frames ONLY IN ORDER. If frame Rn arrives correctly
+      it is delivered and Rn++. Any out-of-order frame is DISCARDED.
+   c) ACKs are CUMULATIVE: ACK k means all frames before k are received.
+      The sender slides Sf up to k.
+   d) One timer for the oldest outstanding frame. On timeout the sender
+      GOES BACK and resends ALL frames from Sf to Sn-1.
+
+4. Example (N = 4, frame 2 lost)
+   Sender:   F0 F1 F2 F3        (F2 lost)
+   Receiver: gets F0, F1 -> ACK 2; gets F3 -> out of order, discard,
+             sends ACK 2 again.
+   Timeout for F2 -> sender resends F2, F3 (go back to 2).
+   Receiver accepts F2, F3 -> ACK 4.
+
+5. Why Ws must be <= 2^m - 1
+   If Ws = 2^m and all ACKs are lost, the receiver would wrongly accept
+   the retransmitted old frame 0 as a new frame 0. Keeping one number
+   unused avoids this confusion.
+
+6. Efficiency
+   U = N / (1 + 2a)   if N < 1 + 2a,   else U = 1 (100 %).
+   a = propagation time / transmission time.
+
+7. Advantages / Disadvantages
+   + Better utilisation than Stop-and-Wait.
+   + Receiver is simple: one buffer, in-order acceptance, cumulative ACK.
+   - One lost frame forces retransmission of many correct frames, which
+     wastes bandwidth on noisy links.
+
+8. Implementation note
+   UDP port 5004; loss simulated by random numbers; one timer for the
+   base frame. Wireshark filter: udp.port == 5004. In the capture you can
+   see a burst of N frames, repeated ACKs for the same number, and the
+   whole window being resent after the timeout.
+
+ALGORITHM
+  Sender:
+   1. base = 0, next = 0.
+   2. While next < base + N and frames remain: send frame(next), next++.
+      Start timer when base == next-1.
+   3. On ACK k (k > base): base = k; restart timer if base < next.
+   4. On timeout: resend all frames base ... next-1.
+   5. Repeat until base == total frames.
+  Receiver:
+   1. expected = 0.
+   2. On frame f: if f == expected -> deliver, expected++.
+      Else -> discard.
+   3. Send ACK(expected) (cumulative).
+
+CONCLUSION
+  Go-Back-N ARQ was simulated. The sender transmitted up to N frames
+  continuously; when a frame was lost the receiver discarded the later
+  frames and the sender retransmitted the whole window from the lost
+  frame. The behaviour was observed in Wireshark.
+
+VIVA QUESTIONS
+  Q. Sender and receiver window in GBN?  A. Ws <= 2^m - 1, Wr = 1.
+  Q. What is a cumulative ACK?  A. ACK k confirms all frames up to k-1.
+  Q. What happens on timeout?  A. All outstanding frames are resent.
+  Q. Does the receiver buffer out-of-order frames?  A. No, it discards.
+  Q. Disadvantage of GBN?  A. Retransmits correctly received frames.
+  Q. With 3-bit sequence numbers, max window?  A. 7.

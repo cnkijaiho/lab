@@ -1,0 +1,2050 @@
+=====================================================================
+Q1. LINE ENCODING : Unipolar NRZ, Polar NRZ, NRZ Inverted (NRZ-I),
+    Bipolar (AMI), Manchester and Differential Manchester
+=====================================================================
+
+AIM
+  To write a program in C++ to convert a binary data stream into the
+  signal levels of different line-coding schemes and draw the waveforms.
+
+OBJECTIVES
+  1. To understand why digital data must be converted to a digital signal.
+  2. To study unipolar, polar, bipolar and biphase line codes.
+  3. To compare the schemes on DC component, synchronization and bandwidth.
+
+THEORY
+
+1. Line coding
+   Line coding is the process of converting digital DATA (a sequence of
+   bits) into a digital SIGNAL (voltage levels) for transmission on a
+   wire. It is done at the Physical Layer. The sender encodes, the
+   receiver decodes the signal back to bits.
+
+   Data element : the smallest unit of information (one bit).
+   Signal element: the shortest unit of the signal (one pulse / level).
+   Data rate (N) : bits per second.  Signal (baud) rate (S): signal
+   elements per second.  S = c x N x (1/r), r = data elements per
+   signal element, c = case factor.
+
+2. Characteristics of a good line code
+   a) No DC component  - a long run of the same level gives a non-zero
+      average (DC) that cannot pass through transformers.
+   b) Self-synchronization - enough level transitions so the receiver
+      clock stays in step with the sender clock.
+   c) Baseline wandering - the receiver uses the running average of the
+      signal to decide 0/1; long runs of 0s or 1s shift this baseline.
+   d) Low bandwidth, error detection, noise immunity, low complexity.
+
+3. Classification
+     Unipolar : NRZ
+     Polar    : NRZ-L, NRZ-I, RZ, Manchester, Differential Manchester
+     Bipolar  : AMI, Pseudoternary
+     Multilevel (2B1Q, 8B6T), Multitransition (MLT-3)
+
+4. The schemes (data example 1 0 1 1 0 0 1 0)
+
+   a) UNIPOLAR NRZ (Non-Return-to-Zero)
+      Bit 1 = +V, Bit 0 = 0 V. Level stays the same for the whole bit.
+      Disadvantages: large DC component, no synchronization for long
+      runs, high power (normalised power is double that of polar NRZ).
+
+   b) POLAR NRZ-L (Level)
+      Bit 1 = +V, Bit 0 = -V (some books use the opposite).
+      The level itself decides the bit. Average power is lower, but a
+      long run of 0s or 1s still causes baseline wandering and loss of
+      synchronization.
+
+   c) NRZ-I (Inverted)
+      Bit 1 = INVERT (change) the level at the start of the bit.
+      Bit 0 = NO change. The presence/absence of a transition decides
+      the bit. Long runs of 1s are fine, long runs of 0s still lose sync.
+      Less affected than NRZ-L if wires are swapped (polarity reversal).
+
+   d) BIPOLAR AMI (Alternate Mark Inversion)
+      Bit 0 = 0 V, Bit 1 = alternately +V and -V.
+      No DC component (positive and negative 1s cancel). A violation of
+      the alternation shows an error. Long runs of 0s lose sync (solved by
+      scrambling: B8ZS, HDB3). Pseudoternary is the reverse (0 alternates).
+
+   e) MANCHESTER (biphase, IEEE 802.3 Ethernet)
+      Each bit has a transition in the MIDDLE of the bit.
+      Bit 0 = high-to-low, Bit 1 = low-to-high (IEEE 802.3 convention).
+      Self-clocking, no DC component. Needs double the bandwidth
+      (baud rate = 2 x bit rate).
+
+   f) DIFFERENTIAL MANCHESTER (IEEE 802.5 Token Ring)
+      Always a transition in the middle (for clock).
+      Bit 0 = transition at the START of the bit, Bit 1 = no transition at
+      the start. Works even if the wires are reversed.
+
+5. Waveforms for 1 0 1 1 0 0 1 0
+              1   0   1   1   0   0   1   0
+   Unipolar  ___     _______         ___
+            |   |   |       |       |   |
+          __|   |___|       |_______|   |___        (+V / 0)
+
+   Polar NRZ-L : +V -V +V +V -V -V +V -V
+   NRZ-I       : (start low) H H L H H H L L   (inverts on every 1)
+   AMI         : +V 0 -V +V 0 0 -V 0
+   Manchester  : each bit = two halves  1->(L,H)  0->(H,L)
+
+6. Comparison table
+   Scheme        DC     Sync          Bandwidth   Error det.
+   Unipolar NRZ  Yes    Poor          N/2         No
+   NRZ-L         Yes    Poor          N/2         No
+   NRZ-I         Yes    1s OK         N/2         No
+   AMI           No     1s OK         N/2         Yes
+   Manchester    No     Excellent     N           No
+   Diff Manch.   No     Excellent     N           No
+
+ALGORITHM
+  1. Read the binary string; reject any character other than 0 / 1.
+  2. For each scheme, walk through the bits and produce the level(s):
+     - Unipolar: 1 -> +1, 0 -> 0
+     - NRZ-L   : 1 -> +1, 0 -> -1
+     - NRZ-I   : if bit = 1, level = -level; output level
+     - AMI     : 0 -> 0, 1 -> +1/-1 alternately
+     - Manch.  : 0 -> (+1,-1), 1 -> (-1,+1)
+     - Diff M. : if bit = 0 invert at start; then invert in the middle
+  3. Print the level table and draw the waveform with characters.
+  4. Stop.
+
+CONCLUSION
+  The six line codes were implemented and their waveforms drawn.
+  NRZ schemes are simple but suffer from DC and synchronization problems,
+  AMI removes DC, and Manchester / Differential Manchester give
+  self-synchronization at the cost of double bandwidth.
+
+VIVA QUESTIONS
+  Q. What is line coding?  A. Conversion of digital data to a digital
+     signal at the physical layer.
+  Q. Which scheme is used in 10 Mbps Ethernet?  A. Manchester.
+  Q. Which scheme is used in Token Ring?  A. Differential Manchester.
+  Q. Why is DC component bad?  A. It cannot pass through transformers /
+     capacitors and wastes power.
+  Q. Bit rate vs baud rate?  A. Bits per second vs signal elements per
+     second; for Manchester baud = 2 x bit rate.
+  Q. How is the long-zeros problem of AMI solved?  A. Scrambling
+     (B8ZS in North America, HDB3 in Europe).
+  Q. Difference between NRZ-L and NRZ-I?  A. In NRZ-L the level decides
+     the bit, in NRZ-I a change of level means 1.
+
+
+=====================================================================
+Q2. SETTING UP SMALL WIRED AND WIRELESS NETWORKS AND
+    HANDS-ON NETWORKING COMMANDS
+=====================================================================
+
+AIM
+  To set up a small wired and wireless network of 2 to 4 computers using
+  a Hub / Switch / Access Point (installation of LAN cards, preparation of
+  cables, configuration of the access point, assigning unique IP
+  addresses, ping) and to practise the commands ping, pathping,
+  ipconfig/ifconfig, arp, netstat, nbtstat, nslookup, route,
+  tracert/traceroute and nmap.
+
+THEORY
+
+1. Computer network / LAN
+   A network is a group of computers connected to share data and
+   resources. A LAN (Local Area Network) covers a room or building.
+   Topologies: bus, star, ring, mesh, tree. Hub / switch LANs are STAR.
+
+2. Network devices
+   a) NIC (Network Interface Card / LAN card) - gives a computer a
+      physical connection and a unique 48-bit MAC address
+      (e.g. 00-1A-2B-3C-4D-5E). Works at Layer 1 and 2.
+      Wired NIC: RJ-45 port. Wireless NIC: 802.11 a/b/g/n/ac radio.
+   b) HUB - Layer 1 (Physical). Repeats an incoming signal to ALL other
+      ports. One collision domain, one broadcast domain, half duplex,
+      bandwidth shared. Cheap but slow and insecure.
+   c) SWITCH - Layer 2 (Data Link). Learns MAC addresses into a MAC
+      table and forwards a frame only to the destination port. Each port
+      is a separate collision domain; full duplex; one broadcast domain.
+   d) ACCESS POINT (AP) - connects wireless devices to a wired LAN using
+      IEEE 802.11. Configured with SSID, channel, security (WPA2-PSK,
+      AES) and pass phrase.
+   e) ROUTER - Layer 3. Connects different networks using IP addresses.
+
+   Hub vs Switch
+     Hub                              Switch
+     Layer 1                          Layer 2
+     Broadcasts to all ports          Sends to destination port only
+     1 collision domain               Each port = 1 collision domain
+     Half duplex                      Full duplex
+     No MAC table                     Maintains MAC address table
+
+3. Cables (UTP, RJ-45 connector, Cat5e / Cat6)
+   Colour order
+     T-568A: W-Green, Green, W-Orange, Blue, W-Blue, Orange, W-Brown, Brown
+     T-568B: W-Orange, Orange, W-Green, Blue, W-Blue, Green, W-Brown, Brown
+   Straight-through: same standard at both ends (B-B). Used between
+     UNLIKE devices: PC-Switch, PC-Hub, Switch-Router.
+   Cross-over: A at one end, B at the other. Pins 1,2 swapped with 3,6.
+     Used between LIKE devices: PC-PC, Switch-Switch, Hub-Hub, PC-Router.
+   Rollover (console): pins reversed 1-8; PC serial port to router console.
+   Tools: crimping tool, wire stripper, RJ-45 connectors, LAN tester.
+   (Modern ports support Auto-MDIX, which fixes a wrong cable type.)
+
+4. IP addressing
+   IPv4 = 32 bits, written in dotted decimal (192.168.1.10).
+   Subnet mask separates network and host part (255.255.255.0 = /24).
+   Every host in a LAN must have a UNIQUE IP in the same network.
+   Default gateway = router IP used to reach other networks.
+   Private ranges: 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16.
+   Static (manual) or dynamic (DHCP) assignment.
+
+5. Wireless LAN (IEEE 802.11)
+   Modes: Infrastructure (through an AP) and Ad-hoc (peer to peer).
+   SSID = network name. Security: WEP (weak), WPA, WPA2 (AES-CCMP),
+   WPA3. Channels in 2.4 GHz: 1, 6, 11 do not overlap.
+
+6. Networking commands (Windows)
+   ping <ip>           Tests reachability using ICMP Echo Request / Reply.
+                       Shows time (RTT) and TTL. -t continuous, -n count.
+   pathping <host>     Combines ping + tracert; shows loss at each hop.
+   ipconfig            Shows IP, mask, gateway. /all shows MAC, DNS,
+                       DHCP. /release, /renew, /flushdns.
+   ifconfig / ip addr  Same as ipconfig on Linux.
+   arp -a              Shows ARP cache (IP -> MAC mapping). arp -d clears.
+   netstat -an         Shows active TCP/UDP connections and listening
+                       ports. -r routing table, -b program names.
+   nbtstat -n / -A ip  NetBIOS over TCP/IP name table of local / remote PC.
+   nslookup <name>     Queries DNS: name -> IP and IP -> name.
+   route print         Shows / edits the IP routing table (route add).
+   tracert <host>      Lists every router (hop) to the destination using
+                       increasing TTL and ICMP Time Exceeded messages.
+                       (traceroute on Linux.)
+   nmap -sn 192.168.1.0/24  Network scanner: finds live hosts, open ports.
+
+PROCEDURE (summary)
+  1. Install / check LAN card (Device Manager -> Network adapters).
+  2. Crimp straight-through cables and test them with a LAN tester.
+  3. Connect PCs to the hub / switch; configure the access point
+     (SSID, WPA2-PSK, pass phrase) and connect laptops by Wi-Fi.
+  4. Give each PC a unique static IP (192.168.1.10, .11, ...) /24.
+  5. ping each PC; run every command and note the output.
+  (Same network built in Cisco Packet Tracer: Exp2_Network.pkt.)
+
+CONCLUSION
+  A small wired network (hub and switch) and a wireless network (access
+  point) were set up, unique IP addresses were assigned and connectivity
+  was verified with ping. The networking commands were used to view
+  addresses, ARP cache, connections, routes and DNS information.
+
+VIVA QUESTIONS
+  Q. Which layer does a hub / switch / router work at?  A. 1 / 2 / 3.
+  Q. When is a cross-over cable used?  A. Between similar devices.
+  Q. What protocol does ping use?  A. ICMP (Echo Request type 8, Echo
+     Reply type 0).
+  Q. What does TTL mean?  A. Time To Live; max hops, decremented by each
+     router; stops packets looping.
+  Q. What is ARP?  A. Address Resolution Protocol: finds the MAC address
+     of a known IP address in the same LAN.
+  Q. What is SSID?  A. The name of a wireless network.
+  Q. How does tracert work?  A. Sends packets with TTL 1, 2, 3 ...; each
+     router that drops one replies with ICMP Time Exceeded.
+  Q. What is a MAC address?  A. 48-bit hardware address burned into the
+     NIC; first 24 bits = OUI (manufacturer).
+
+
+=====================================================================
+Q3. SWITCH AND ROUTER CONFIGURATION USING CISCO PACKET TRACER
+    AND SWITCH PORT ASSIGNMENT
+=====================================================================
+
+AIM
+  To configure a Cisco switch and router (hostname, passwords, interfaces,
+  IP addresses), to assign switch ports to VLANs, and to verify
+  communication using Cisco Packet Tracer.
+
+THEORY
+
+1. Cisco Packet Tracer
+   A network simulation tool by Cisco Networking Academy. It lets us
+   build topologies with routers, switches, PCs and servers, configure
+   them through GUI or IOS CLI, and watch packets in Simulation mode.
+
+2. Cisco IOS command modes
+   User EXEC        Router>             basic show / ping
+   Privileged EXEC  Router#             (enable) all show, copy, debug
+   Global config    Router(config)#     (configure terminal)
+   Interface config Router(config-if)#  (interface g0/0)
+   Line config      Router(config-line)# (line console 0 / line vty 0 4)
+   exit = one level back, end / Ctrl+Z = back to privileged mode.
+
+3. Basic device configuration
+   hostname R1
+   enable secret cisco             (encrypted privileged password)
+   line console 0 -> password cisco -> login
+   line vty 0 4   -> password cisco -> login   (Telnet/SSH)
+   service password-encryption     (encrypts plain-text passwords)
+   banner motd #Authorized access only#
+   copy running-config startup-config   (save; running = RAM,
+                                         startup = NVRAM)
+
+4. Router interface configuration
+   interface GigabitEthernet0/0
+    ip address 192.168.10.1 255.255.255.0
+    no shutdown            (router interfaces are OFF by default)
+   A router port is a separate network (broadcast domain).
+
+5. Switch configuration
+   A Layer-2 switch forwards using the MAC table. It gets an IP only for
+   management (interface vlan 1 -> ip address ... -> no shutdown;
+   ip default-gateway ...).
+
+6. VLAN (Virtual LAN) and switch port assignment
+   A VLAN divides one physical switch into several logical LANs. Each VLAN
+   is a separate broadcast domain; hosts in different VLANs cannot talk
+   without a router.
+   Advantages: security, smaller broadcast domains, flexibility,
+   grouping by department instead of location.
+   Commands:
+     vlan 10           -> name SALES
+     vlan 20           -> name HR
+     interface fa0/1   -> switchport mode access
+                       -> switchport access vlan 10
+   Access port : carries ONE VLAN (connects a PC).
+   Trunk port  : carries MANY VLANs with IEEE 802.1Q tags (switch-switch
+                 or switch-router). switchport mode trunk.
+   VLAN 1 = default VLAN. show vlan brief lists ports per VLAN.
+
+7. Inter-VLAN routing (Router-on-a-stick)
+   One router port connected to a switch trunk port, divided into
+   sub-interfaces, one per VLAN:
+     interface g0/0.10
+      encapsulation dot1Q 10
+      ip address 192.168.10.1 255.255.255.0
+     interface g0/0.20
+      encapsulation dot1Q 20
+      ip address 192.168.20.1 255.255.255.0
+   The PCs use the sub-interface IP as their default gateway.
+
+8. Verification commands
+   show running-config, show ip interface brief, show vlan brief,
+   show interfaces trunk, show mac address-table, show ip route, ping.
+
+PROCEDURE (summary)
+  1. Place a 2911 router, a 2960 switch and 4 PCs; connect PCs to switch
+     (straight-through) and switch Gig0/1 to router G0/0.
+  2. Set hostnames, passwords and banner; save configuration.
+  3. Create VLAN 10 and VLAN 20, assign Fa0/1-2 to VLAN 10 and Fa0/3-4
+     to VLAN 20; make Gig0/1 a trunk.
+  4. Configure router sub-interfaces with dot1Q; give PCs IP and gateway.
+  5. Ping within a VLAN and between VLANs; verify with show commands.
+
+CONCLUSION
+  The switch and router were configured using IOS commands, switch ports
+  were assigned to VLANs, and inter-VLAN routing was achieved using a
+  router-on-a-stick. Connectivity was verified with ping.
+
+VIVA QUESTIONS
+  Q. Difference between running-config and startup-config?
+     A. Running is in RAM (current), startup is in NVRAM (used at boot).
+  Q. enable password vs enable secret?  A. secret is MD5/encrypted.
+  Q. What is a VLAN?  A. A logical broadcast domain on a switch.
+  Q. Access vs trunk port?  A. Access = one VLAN, trunk = many VLANs
+     tagged with 802.1Q.
+  Q. Why "no shutdown"?  A. Router interfaces are administratively down
+     by default.
+  Q. What is router-on-a-stick?  A. Inter-VLAN routing using one physical
+     router interface split into sub-interfaces.
+  Q. Which cable connects a PC to the router console?  A. Rollover
+     (console) cable.
+
+
+=====================================================================
+Q4. ERROR DETECTION AND CORRECTION FOR 7/8-BIT ASCII CODES USING
+    HAMMING CODE (with Wireshark capture in peer-to-peer mode)
+=====================================================================
+
+AIM
+  To write a program that encodes 7/8-bit ASCII characters with Hamming
+  code, sends them from a sender to a receiver over a TCP socket, detects
+  and corrects single-bit errors at the receiver, and to capture the
+  packets with Wireshark.
+
+THEORY
+
+1. Errors
+   During transmission bits may change because of noise.
+   Single-bit error : only one bit of the data unit changes.
+   Burst error      : two or more bits change (more common).
+   Redundancy: extra (check) bits are added so the receiver can detect
+   or correct errors.
+   Detection  : find out that an error happened (parity, checksum, CRC).
+   Correction : also find WHICH bit is wrong and fix it (Hamming code).
+   Forward Error Correction (FEC) = receiver corrects by itself.
+   Retransmission (ARQ) = receiver asks the sender to resend.
+
+2. Hamming distance
+   Number of positions in which two code words differ
+   (d(10101, 11110) = 3). For a code with minimum distance dmin:
+     detect up to s errors  : dmin = s + 1
+     correct up to t errors : dmin = 2t + 1
+   Hamming code has dmin = 3, so it CORRECTS 1-bit errors (detects 2).
+
+3. Number of parity (redundant) bits r for m data bits
+     2^r >= m + r + 1
+   m = 7 (ASCII)  -> r = 4  -> code word = 11 bits  (Hamming (11,7))
+   m = 8          -> r = 4  -> code word = 12 bits
+   m = 4          -> r = 3  -> (7,4) Hamming code
+
+4. Position of parity bits
+   Parity bits are at positions that are powers of 2: 1, 2, 4, 8 ...
+   Data bits fill the remaining positions 3, 5, 6, 7, 9, 10, 11 ...
+   Each parity bit checks the positions whose binary number has that
+   bit set:
+     P1 checks 1,3,5,7,9,11       (bit 0 set)
+     P2 checks 2,3,6,7,10,11      (bit 1 set)
+     P4 checks 4,5,6,7,12         (bit 2 set)
+     P8 checks 8,9,10,11,12       (bit 3 set)
+   Even parity: the parity bit makes the number of 1s in its group even.
+
+5. Error detection and correction at receiver
+   Recalculate each parity check: C1, C2, C4, C8 (0 = OK, 1 = fail).
+   Syndrome = C8 C4 C2 C1 (binary).
+     Syndrome = 0      -> no error
+     Syndrome = k      -> bit at position k is wrong; invert it.
+
+6. Worked example (7-bit data 1001101 = 'M')
+   Positions : 11 10  9  8  7  6  5  4  3  2  1
+   Bits      :  1  0  0 P8  1  1  0 P4  1 P2 P1
+   P1 (1,3,5,7,9,11): 1,0,1,0,1 -> three 1s -> P1 = 1
+   P2 (2,3,6,7,10,11): 1,1,1,0,1 -> four 1s -> P2 = 0
+   P4 (4,5,6,7): 0,1,1 -> two 1s -> P4 = 0
+   P8 (8,9,10,11): 0,0,1 -> one 1 -> P8 = 1
+   Code word sent: 1 0 0 1 1 1 0 0 1 0 1
+   If bit 6 flips, receiver gets syndrome 0110 = 6 -> flip bit 6 back.
+   (The program shows positions numbered left to right; the method is
+   the same.)
+
+7. Socket communication (peer to peer)
+   Sender (client) and receiver (server) are connected with a TCP socket
+   (port 5001). The sender transmits the code word as text; one bit may
+   be flipped on purpose to simulate noise. Wireshark filter:
+   tcp.port == 5001 shows the 3-way handshake, the data segments carrying
+   the code words, ACKs and FIN.
+
+ALGORITHM
+  Sender:
+   1. Read a character / text; convert each character to 7 (or 8) bits.
+   2. Place data bits at non-power-of-2 positions.
+   3. Compute every parity bit with even parity.
+   4. Optionally flip one bit (error simulation).
+   5. Send the code word to the receiver over TCP.
+  Receiver:
+   1. Accept the connection and read each code word.
+   2. Recompute the parity checks and build the syndrome.
+   3. If syndrome != 0, invert that bit and report the error position.
+   4. Remove parity bits, convert to ASCII and print the character.
+
+CONCLUSION
+  Hamming code was implemented for 7/8-bit ASCII data. The receiver
+  located single-bit errors using the syndrome and corrected them. The
+  TCP packets carrying the code words were observed in Wireshark.
+
+VIVA QUESTIONS
+  Q. How many parity bits for 7 data bits?  A. 4 (2^4 >= 7+4+1).
+  Q. Where are parity bits placed?  A. At positions 1, 2, 4, 8 ...
+  Q. What is the syndrome?  A. The binary number formed by the failed
+     checks; it gives the error position.
+  Q. Can Hamming code correct a 2-bit error?  A. No; it can only detect
+     it (dmin = 3). SEC-DED Hamming adds an overall parity bit.
+  Q. Difference between detection and correction?  A. Detection only
+     tells an error happened; correction finds and fixes it.
+  Q. Minimum Hamming distance of Hamming code?  A. 3.
+
+
+=====================================================================
+Q5. ERROR DETECTION AND CORRECTION USING CRC
+    (Cyclic Redundancy Check) with Wireshark capture
+=====================================================================
+
+AIM
+  To write a program that generates a CRC code word for given data and a
+  generator polynomial, sends it to a receiver over a socket, detects
+  errors at the receiver (and corrects a single-bit error), and to
+  capture the packets using Wireshark.
+
+THEORY
+
+1. CRC
+   CRC is a powerful error-detection method based on binary (modulo-2)
+   polynomial division. It is used in Ethernet (CRC-32 in the FCS field),
+   Wi-Fi, HDLC, USB, ZIP files and hard disks.
+   The sender appends a remainder (CRC) to the data so that the whole
+   code word is exactly divisible by an agreed GENERATOR (divisor).
+
+2. Polynomial representation
+   A bit string is written as a polynomial: 1101 = x^3 + x^2 + 1.
+   Generator g(x) of degree r has r+1 bits; the CRC has r bits.
+   Common generators:
+     CRC-8      x^8 + x^2 + x + 1
+     CRC-16     x^16 + x^15 + x^2 + 1
+     CRC-CCITT  x^16 + x^12 + x^5 + 1
+     CRC-32     used in Ethernet (IEEE 802.3)
+
+3. Modulo-2 arithmetic
+   Addition and subtraction = XOR, no carry and no borrow.
+   0+0=0, 0+1=1, 1+0=1, 1+1=0.
+
+4. CRC generation (sender)
+   1. Data = m bits, generator = r+1 bits.
+   2. Append r zeros to the data.
+   3. Divide by the generator using modulo-2 division.
+   4. The r-bit remainder is the CRC.
+   5. Code word = data followed by CRC (replace the zeros).
+
+5. CRC checking (receiver)
+   Divide the received code word by the same generator.
+   Remainder = 0 -> no error (accept).  Remainder != 0 -> error (reject).
+
+6. Worked example
+   Data = 1101011011, generator = 10011 (x^4 + x + 1), r = 4.
+   Dividend = 1101011011 0000
+   Modulo-2 division gives remainder = 1110.
+   Transmitted code word = 1101011011 1110.
+   Receiver divides 11010110111110 by 10011 -> remainder 0000 -> OK.
+   If any bit flips, the remainder becomes non-zero -> error detected.
+
+   Small example: data 1001, generator 1011 (r = 3)
+     1001000 / 1011:
+       1001 XOR 1011 = 0010 -> bring down -> 0100 -> 0 ...
+     remainder = 110 -> code word = 1001110.
+
+7. Error-detecting capability
+   A CRC with a good generator of degree r detects:
+     - all single-bit errors
+     - all double-bit errors (if g(x) is chosen properly)
+     - all odd numbers of errors if g(x) has factor (x+1)
+     - all burst errors of length <= r
+     - most longer bursts (probability 1 - (1/2)^r)
+   CORRECTION: CRC is mainly for detection. A single-bit error can be
+   corrected by trying to flip each bit and checking which flip gives a
+   zero remainder (done in this program); normally the receiver discards
+   the frame and asks for retransmission (ARQ).
+
+8. CRC vs other methods
+   Parity  : detects odd number of errors only.
+   Checksum: 16-bit one's-complement sum (IP, TCP, UDP headers); weaker.
+   CRC     : strongest, implemented in hardware with shift registers
+             and XOR gates.
+
+9. Wireshark
+   Sender and receiver use TCP port 5002. Filter: tcp.port == 5002.
+   In every Ethernet frame Wireshark also shows (or hides) the 4-byte
+   FCS = CRC-32 added by the network card.
+
+ALGORITHM
+  Sender:
+   1. Read data bits and generator bits.
+   2. Append (generator length - 1) zeros.
+   3. Perform modulo-2 (XOR) division; get remainder.
+   4. Code word = data + remainder; optionally flip one bit; send.
+  Receiver:
+   1. Receive code word; divide by the generator.
+   2. If remainder is all zeros -> "No error", extract data.
+   3. Else -> "Error detected"; try flipping each bit to find the one
+      that gives remainder zero and correct it.
+
+CONCLUSION
+  CRC was implemented using modulo-2 division. Errors introduced in the
+  code word were detected at the receiver because the remainder was not
+  zero, and single-bit errors were corrected. The transfer was observed
+  in Wireshark.
+
+VIVA QUESTIONS
+  Q. Which operation is used in CRC division?  A. XOR (modulo-2).
+  Q. How many zeros are appended?  A. Degree of generator (bits - 1).
+  Q. Where is CRC used in Ethernet?  A. FCS field (4 bytes, CRC-32).
+  Q. When does the receiver accept the frame?  A. When the remainder is 0.
+  Q. Why must the generator's MSB and LSB be 1?  A. So that it has
+     degree r and can detect single-bit errors.
+  Q. CRC detects bursts of what length?  A. All bursts <= r bits.
+
+
+=====================================================================
+Q6. ONE-BIT SLIDING WINDOW PROTOCOL (STOP-AND-WAIT ARQ)
+    in peer-to-peer mode with Wireshark capture
+=====================================================================
+
+AIM
+  To write a program that simulates the one-bit sliding window protocol
+  (Stop-and-Wait ARQ) between a sender and a receiver in peer-to-peer
+  mode, including lost frames / ACKs and retransmission on timeout, and
+  to capture the packets with Wireshark.
+
+THEORY
+
+1. Flow control and error control (Data Link Layer)
+   Flow control : stops a fast sender from overwhelming a slow receiver.
+   Error control: detects lost or damaged frames and retransmits them.
+   ARQ (Automatic Repeat reQuest) protocols combine both:
+     - Stop-and-Wait ARQ  (window size 1)
+     - Go-Back-N ARQ      (sender window N, receiver window 1)
+     - Selective Repeat   (sender and receiver window N)
+
+2. Sliding window concept
+   Frames are numbered with sequence numbers. The sender keeps a window
+   of frames it may send without waiting for an ACK. When an ACK arrives,
+   the window slides forward. With m-bit sequence numbers the numbers
+   are 0 to 2^m - 1.
+
+3. One-bit sliding window = Stop-and-Wait ARQ
+   Sender window size = 1, receiver window size = 1.
+   Only 1 bit is needed for the sequence number (0, 1, 0, 1 ...).
+   Working:
+     a) Sender sends frame 0, keeps a copy and starts a TIMER.
+     b) Receiver checks the frame; if correct and expected, delivers it
+        and sends ACK 1 (number of the NEXT expected frame).
+     c) On ACK, sender stops the timer and sends frame 1.
+     d) If the timer expires (frame or ACK lost), the sender RESENDS the
+        same frame.
+     e) The receiver discards a duplicate frame (same sequence number) but
+        still sends the ACK again.
+
+4. Why sequence numbers are needed
+   If an ACK is lost, the sender resends the frame; without numbers the
+   receiver would accept a duplicate. Numbering 0/1 lets it detect the
+   duplicate.
+
+5. Cases (timing diagrams)
+   Normal:      S --F0--> R      S <--ACK1-- R
+   Frame lost:  S --F0--X        timeout -> S --F0--> R --ACK1-->
+   ACK lost:    S --F0--> R  ACK1--X   timeout -> S --F0(dup)--> R
+                R discards duplicate, sends ACK1 again
+   Delayed ACK: handled by sequence numbers of ACKs.
+
+6. Efficiency
+   Tf = frame transmission time, Tp = propagation delay, a = Tp / Tf
+   Efficiency (utilisation) U = 1 / (1 + 2a)
+   Throughput = U x bandwidth.
+   Stop-and-Wait is very inefficient on long / fast links because the
+   sender is idle while waiting for the ACK (one frame per RTT).
+   Bandwidth-delay product = number of bits that fill the link.
+
+7. Implementation in this program
+   UDP sockets on port 5003 are used (UDP itself has no reliability, so
+   the program provides it). Loss is simulated with a random number;
+   timeout is set with SO_RCVTIMEO. Wireshark filter: udp.port == 5003.
+   In the capture you can see each DATA frame, its ACK and the repeated
+   (retransmitted) frame after a timeout.
+
+ALGORITHM
+  Sender:
+   1. seq = 0.
+   2. Send frame(seq); start timer.
+   3. Wait for ACK. If ACK(seq+1 mod 2) arrives -> seq = 1 - seq, go to 2
+      with the next frame.
+   4. If timeout -> resend frame(seq), restart timer.
+   5. Repeat until all frames are sent.
+  Receiver:
+   1. expected = 0.
+   2. Receive frame; if (simulated) lost -> ignore.
+   3. If frame.seq == expected -> deliver, expected = 1 - expected.
+      Else -> duplicate, discard.
+   4. Send ACK(expected).
+
+ADVANTAGES / DISADVANTAGES
+  + Simple, needs only 1-bit sequence numbers and one buffer.
+  - Very low link utilisation; only one frame in transit.
+
+CONCLUSION
+  The one-bit sliding window (Stop-and-Wait ARQ) protocol was simulated.
+  Lost frames and lost ACKs were recovered by timeout and retransmission,
+  and duplicates were discarded using 0/1 sequence numbers. The frames
+  and ACKs were observed in Wireshark.
+
+VIVA QUESTIONS
+  Q. Window size of Stop-and-Wait?  A. Sender 1, receiver 1.
+  Q. How many bits for sequence number?  A. 1 (0 and 1).
+  Q. What happens if an ACK is lost?  A. Sender times out and resends;
+     receiver detects duplicate and re-ACKs.
+  Q. Efficiency formula?  A. 1 / (1 + 2a), a = Tp/Tf.
+  Q. What is piggybacking?  A. Sending the ACK inside a data frame going
+     in the opposite direction.
+  Q. Why use UDP for the simulation?  A. UDP does not retransmit, so we
+     can implement and observe ARQ ourselves.
+
+
+=====================================================================
+Q7. GO-BACK-N SLIDING WINDOW PROTOCOL
+    in peer-to-peer mode with Wireshark capture
+=====================================================================
+
+AIM
+  To write a program that simulates the Go-Back-N ARQ sliding window
+  protocol between a sender and a receiver, with lost frames and
+  retransmission of the whole window, and to capture the packets in
+  Wireshark.
+
+THEORY
+
+1. Need for pipelining
+   Stop-and-Wait sends one frame per round-trip time, wasting bandwidth.
+   Go-Back-N (GBN) lets the sender transmit several frames (up to the
+   window size N) before receiving an ACK, so the link stays busy.
+
+2. Windows and sequence numbers
+   m-bit sequence numbers: 0 .. 2^m - 1.
+   Sender window size  Ws <= 2^m - 1
+   Receiver window size Wr = 1
+   Example m = 3: numbers 0-7, maximum sender window = 7.
+
+   Sender variables:
+     Sf = first outstanding (unacknowledged) frame
+     Sn = next frame to send
+     Window = Sf ... Sf + Ws - 1
+   Receiver variable:
+     Rn = the only frame number it accepts next.
+
+3. Working
+   a) Sender sends frames Sf ... Sf+N-1 without waiting.
+   b) Receiver accepts frames ONLY IN ORDER. If frame Rn arrives correctly
+      it is delivered and Rn++. Any out-of-order frame is DISCARDED.
+   c) ACKs are CUMULATIVE: ACK k means all frames before k are received.
+      The sender slides Sf up to k.
+   d) One timer for the oldest outstanding frame. On timeout the sender
+      GOES BACK and resends ALL frames from Sf to Sn-1.
+
+4. Example (N = 4, frame 2 lost)
+   Sender:   F0 F1 F2 F3        (F2 lost)
+   Receiver: gets F0, F1 -> ACK 2; gets F3 -> out of order, discard,
+             sends ACK 2 again.
+   Timeout for F2 -> sender resends F2, F3 (go back to 2).
+   Receiver accepts F2, F3 -> ACK 4.
+
+5. Why Ws must be <= 2^m - 1
+   If Ws = 2^m and all ACKs are lost, the receiver would wrongly accept
+   the retransmitted old frame 0 as a new frame 0. Keeping one number
+   unused avoids this confusion.
+
+6. Efficiency
+   U = N / (1 + 2a)   if N < 1 + 2a,   else U = 1 (100 %).
+   a = propagation time / transmission time.
+
+7. Advantages / Disadvantages
+   + Better utilisation than Stop-and-Wait.
+   + Receiver is simple: one buffer, in-order acceptance, cumulative ACK.
+   - One lost frame forces retransmission of many correct frames, which
+     wastes bandwidth on noisy links.
+
+8. Implementation note
+   UDP port 5004; loss simulated by random numbers; one timer for the
+   base frame. Wireshark filter: udp.port == 5004. In the capture you can
+   see a burst of N frames, repeated ACKs for the same number, and the
+   whole window being resent after the timeout.
+
+ALGORITHM
+  Sender:
+   1. base = 0, next = 0.
+   2. While next < base + N and frames remain: send frame(next), next++.
+      Start timer when base == next-1.
+   3. On ACK k (k > base): base = k; restart timer if base < next.
+   4. On timeout: resend all frames base ... next-1.
+   5. Repeat until base == total frames.
+  Receiver:
+   1. expected = 0.
+   2. On frame f: if f == expected -> deliver, expected++.
+      Else -> discard.
+   3. Send ACK(expected) (cumulative).
+
+CONCLUSION
+  Go-Back-N ARQ was simulated. The sender transmitted up to N frames
+  continuously; when a frame was lost the receiver discarded the later
+  frames and the sender retransmitted the whole window from the lost
+  frame. The behaviour was observed in Wireshark.
+
+VIVA QUESTIONS
+  Q. Sender and receiver window in GBN?  A. Ws <= 2^m - 1, Wr = 1.
+  Q. What is a cumulative ACK?  A. ACK k confirms all frames up to k-1.
+  Q. What happens on timeout?  A. All outstanding frames are resent.
+  Q. Does the receiver buffer out-of-order frames?  A. No, it discards.
+  Q. Disadvantage of GBN?  A. Retransmits correctly received frames.
+  Q. With 3-bit sequence numbers, max window?  A. 7.
+
+
+=====================================================================
+Q8. SELECTIVE REPEAT SLIDING WINDOW PROTOCOL
+    in peer-to-peer mode with Wireshark capture
+=====================================================================
+
+AIM
+  To write a program that simulates the Selective Repeat ARQ sliding
+  window protocol, where only lost frames are retransmitted, and to
+  capture the packets with Wireshark.
+
+THEORY
+
+1. Idea
+   Go-Back-N resends many good frames after one loss. Selective Repeat
+   (SR) resends ONLY the frame that was lost or damaged. The receiver
+   buffers correct out-of-order frames and delivers them in order later.
+
+2. Windows and sequence numbers
+   m-bit sequence numbers: 0 .. 2^m - 1
+   Sender window Ws = Receiver window Wr = 2^(m-1)  (half the numbers)
+   Example m = 3: numbers 0-7, windows of size 4.
+
+   Why half?  If the window were larger, after lost ACKs the receiver's
+   new window could overlap the old one and it would accept a duplicate
+   old frame as a new frame.
+
+3. Working
+   Sender:
+     - Sends all frames inside its window.
+     - Keeps a SEPARATE TIMER for each outstanding frame.
+     - On ACK of a frame, marks it acknowledged; the window slides when
+       the base frame is acknowledged.
+     - On timeout of frame i, resends ONLY frame i.
+   Receiver:
+     - Accepts any frame inside its window, even out of order, and
+       stores it in a buffer.
+     - Sends an individual ACK for each frame (or a NAK for a missing
+       frame).
+     - Delivers frames to the upper layer only in order; the window
+       slides when the first expected frame arrives.
+
+4. Example (window 4, frame 2 lost)
+   Sender sends F0 F1 F2 F3. F2 is lost.
+   Receiver: delivers F0, F1; buffers F3; sends ACK0, ACK1, ACK3
+   (and NAK2).
+   Timer of F2 expires (or NAK2 received) -> sender resends ONLY F2.
+   Receiver gets F2 -> delivers F2 and the buffered F3 in order.
+
+5. Comparison of ARQ protocols
+                      Stop&Wait   Go-Back-N      Selective Repeat
+   Sender window      1           2^m - 1        2^(m-1)
+   Receiver window    1           1              2^(m-1)
+   Out-of-order       discard     discard        buffer
+   ACK type           individual  cumulative     individual (+NAK)
+   Timers             1           1              1 per frame
+   Retransmits        1 frame     whole window   only lost frame
+   Complexity         lowest      medium         highest
+   Bandwidth use      poor        good           best on noisy links
+
+6. Efficiency
+   U = N / (1 + 2a) when N < 1 + 2a, otherwise 1, with fewer
+   retransmissions than GBN.
+
+7. Implementation note
+   UDP port 5005; random loss of frames/ACKs; per-frame timers (2 s).
+   This program recovers lost frames by timeout only (it does not send
+   NAKs; NAK is an optional speed-up in the textbook protocol). Wireshark
+   filter: udp.port == 5005. In the capture, only the missing frame
+   number appears again, not the whole window.
+
+ALGORITHM
+  Sender:
+   1. base = 0; send every frame in [base, base+W-1], start its timer.
+   2. On ACK k: mark k acknowledged; while base is acknowledged, base++
+      and send newly allowed frames.
+   3. On timeout of frame i (not acknowledged): resend frame i only.
+   4. Stop when all frames are acknowledged.
+  Receiver:
+   1. base = 0; buffer of size W.
+   2. On frame f within [base, base+W-1]: store it, send ACK f.
+      On frame below base (duplicate): send ACK f again.
+   3. While buffer[base] is filled: deliver it, base++.
+
+CONCLUSION
+  Selective Repeat ARQ was simulated. Out-of-order frames were buffered
+  at the receiver and only the lost frames were retransmitted, giving
+  better bandwidth use than Go-Back-N. The exchange was observed in
+  Wireshark.
+
+VIVA QUESTIONS
+  Q. Window sizes in SR?  A. Ws = Wr = 2^(m-1).
+  Q. Why is the window half the sequence space?  A. To avoid accepting
+     an old duplicate as new after lost ACKs.
+  Q. How many timers?  A. One per outstanding frame.
+  Q. What is a NAK?  A. Negative acknowledgement asking for a specific
+     missing frame.
+  Q. Which is better on a noisy link, GBN or SR?  A. SR.
+  Q. Main disadvantage of SR?  A. Complex; receiver needs buffers and
+     sorting logic.
+
+
+=====================================================================
+Q9. DYNAMIC ROUTING DEPLOYMENT VIA SINGLE-AREA OSPFv2
+=====================================================================
+
+AIM
+  To configure OSPFv2 in a single area (area 0) on three routers in Cisco
+  Packet Tracer and verify that every LAN can reach every other LAN.
+
+THEORY
+
+1. Routing
+   Routing is choosing the path a packet takes from source network to
+   destination network. A router keeps a ROUTING TABLE (network, mask,
+   next hop, interface, metric, administrative distance).
+   Static routing  : routes typed manually by the administrator.
+   Dynamic routing : routers exchange information with a routing
+                     protocol and build their tables automatically.
+
+2. Classification of dynamic routing protocols
+   IGP (inside one AS): RIP, OSPF, EIGRP, IS-IS
+   EGP (between ASes): BGP
+   Distance vector : RIP (knows only distance and direction)
+   Link state      : OSPF, IS-IS (knows the whole topology)
+
+3. OSPF (Open Shortest Path First)
+   - Open standard link-state IGP (RFC 2328 for OSPFv2 / IPv4).
+   - Uses Dijkstra's Shortest Path First (SPF) algorithm.
+   - Metric = COST = reference bandwidth / interface bandwidth
+     (reference 100 Mbps: FastEthernet = 1, 10 Mbps = 10).
+   - Administrative distance = 110.
+   - Runs directly over IP (protocol number 89).
+   - Multicast addresses: 224.0.0.5 (all OSPF routers),
+     224.0.0.6 (DR / BDR).
+   - Classless: supports VLSM and CIDR; fast convergence; no hop limit.
+   - Sends updates only when a change occurs (triggered), plus a refresh
+     every 30 minutes.
+
+4. OSPF working
+   a) Neighbor discovery: Hello packets every 10 s (dead interval 40 s on
+      Ethernet). Routers become neighbors if area, hello/dead timers,
+      subnet and authentication match.
+   b) Adjacency and LSA flooding: routers exchange Link State
+      Advertisements (LSAs) describing their links.
+   c) Every router builds the same Link State Database (LSDB) = the map.
+   d) Each router runs SPF (Dijkstra) with itself as root to get the
+      shortest path tree.
+   e) Best routes are put into the routing table (marked "O").
+
+5. OSPF packet types
+   1 Hello, 2 Database Description (DBD), 3 Link State Request (LSR),
+   4 Link State Update (LSU), 5 Link State Acknowledgment (LSAck).
+
+6. Neighbor states
+   Down -> Init -> 2-Way -> ExStart -> Exchange -> Loading -> Full.
+
+7. Areas, Router ID, DR/BDR
+   Area 0 = backbone area. Single-area OSPF puts all routers in area 0.
+   Multi-area reduces LSDB size (ABR = Area Border Router).
+   Router ID: 32-bit number; chosen from router-id command, else highest
+   loopback IP, else highest active interface IP.
+   On multi-access networks (Ethernet) a Designated Router (DR) and
+   Backup DR are elected (highest priority, then highest router ID) to
+   reduce flooding.
+
+8. Configuration
+   router ospf 1                        (1 = local process ID)
+    router-id 1.1.1.1
+    network 192.168.1.0 0.0.0.255 area 0     (wildcard mask)
+    network 10.0.0.0 0.0.0.3 area 0
+    passive-interface g0/0  (optional: no Hellos to the LAN)
+   Wildcard mask = 255.255.255.255 - subnet mask.
+   Verification: show ip route (O routes), show ip ospf neighbor,
+   show ip protocols, show ip ospf interface, ping, tracert.
+
+PROCEDURE (summary)
+  1. Three 2911 routers connected in a line/triangle with serial or
+     Gigabit links; each router has one LAN with a switch and PC.
+  2. Configure interface IPs and no shutdown.
+  3. Enable OSPF process 1 and advertise all directly connected networks
+     in area 0.
+  4. Check neighbors are FULL and routing tables contain O routes.
+  5. Ping between PCs of different LANs; shut a link to see reconvergence.
+
+CONCLUSION
+  Single-area OSPFv2 was configured on three routers. The routers formed
+  neighbor adjacencies, exchanged LSAs, ran SPF and learned all remote
+  networks, so every LAN could reach every other LAN.
+
+VIVA QUESTIONS
+  Q. OSPF is which type of protocol?  A. Link-state IGP.
+  Q. Which algorithm does OSPF use?  A. Dijkstra's SPF.
+  Q. OSPF metric?  A. Cost (based on bandwidth).
+  Q. Administrative distance of OSPF?  A. 110.
+  Q. What is area 0?  A. Backbone area.
+  Q. Hello and dead timers?  A. 10 s and 40 s on Ethernet.
+  Q. What is a wildcard mask?  A. Inverse of subnet mask (0 = must match).
+  Q. Purpose of DR?  A. Reduces LSA flooding on multi-access networks.
+
+
+=====================================================================
+Q10. DYNAMIC ROUTING DEPLOYMENT VIA RIP
+=====================================================================
+
+AIM
+  To configure RIP version 2 on three routers in Cisco Packet Tracer and
+  verify end-to-end connectivity between all LANs.
+
+THEORY
+
+1. Distance vector routing
+   Each router knows only the DISTANCE (metric) and DIRECTION (next hop)
+   to every network. It periodically sends its whole routing table to
+   its directly connected neighbours ("routing by rumour"). Algorithm:
+   Bellman-Ford.
+     D(x,y) = min over neighbours v { cost(x,v) + D(v,y) }
+
+2. RIP (Routing Information Protocol)
+   - Oldest distance-vector IGP (RFC 1058 v1, RFC 2453 v2).
+   - Metric = HOP COUNT (number of routers to cross).
+   - Maximum 15 hops; 16 = infinity (unreachable). So RIP is only for
+     small networks.
+   - Updates every 30 seconds (full table).
+   - Uses UDP port 520.
+   - Administrative distance = 120.
+   - Routes shown with "R" in the routing table.
+
+3. RIP timers
+   Update  : 30 s   - send full table.
+   Invalid : 180 s  - route marked invalid if no update.
+   Holddown: 180 s  - ignore worse information about a down route.
+   Flush   : 240 s  - route removed from the table.
+
+4. RIPv1 vs RIPv2
+   RIPv1                              RIPv2
+   Classful (no subnet mask sent)     Classless (mask sent; VLSM, CIDR)
+   Broadcast 255.255.255.255          Multicast 224.0.0.9
+   No authentication                  Supports authentication (MD5)
+   No next-hop field                  Next-hop and route tag fields
+   Auto-summary always                Auto-summary can be disabled
+
+5. Count-to-infinity problem and solutions
+   Slow convergence can create routing loops where routers keep
+   increasing the metric of a dead route.
+   Solutions:
+     - Maximum hop count (16 = infinity)
+     - Split horizon: do not advertise a route back out of the interface
+       it was learned from.
+     - Route poisoning / poison reverse: advertise a failed route with
+       metric 16.
+     - Hold-down timers and triggered updates.
+
+6. RIP vs OSPF
+                      RIP                    OSPF
+   Type               Distance vector        Link state
+   Algorithm          Bellman-Ford           Dijkstra SPF
+   Metric             Hop count (max 15)     Cost (bandwidth)
+   Updates            Full table every 30 s  Changes only (LSAs)
+   Convergence        Slow                   Fast
+   AD                 120                    110
+   Network size       Small                  Large (areas)
+   Transport          UDP 520                IP protocol 89
+
+7. Configuration
+   router rip
+    version 2
+    no auto-summary
+    network 192.168.1.0        (classful network of each connected link)
+    network 10.0.0.0
+    passive-interface g0/0     (optional)
+   Verification: show ip route (R routes), show ip protocols,
+   debug ip rip, ping, tracert.
+
+PROCEDURE (summary)
+  1. Build three routers, each with a LAN (switch + PC), connected by
+     point-to-point links.
+  2. Configure interface IPs and no shutdown.
+  3. Enable RIP v2 with no auto-summary and advertise connected networks.
+  4. Wait about 30 s; check routing tables for R routes.
+  5. Ping and tracert between PCs of different LANs.
+
+CONCLUSION
+  RIP version 2 was configured on three routers. The routers exchanged
+  their routing tables every 30 seconds, learned all remote networks by
+  hop count, and full connectivity between the LANs was verified.
+
+VIVA QUESTIONS
+  Q. RIP metric?  A. Hop count.
+  Q. Maximum hop count?  A. 15 (16 = unreachable).
+  Q. Update interval?  A. 30 seconds.
+  Q. Which port does RIP use?  A. UDP 520.
+  Q. AD of RIP?  A. 120.
+  Q. What is split horizon?  A. Not advertising a route back on the
+     interface from which it was learned.
+  Q. Why "no auto-summary"?  A. To send real subnets instead of
+     summarising to classful boundaries (needed for discontiguous nets).
+  Q. RIPv2 multicast address?  A. 224.0.0.9.
+
+
+=====================================================================
+Q11. TCP BERKELEY SOCKETS : (a) SAY HELLO TO EACH OTHER
+                            (b) FILE TRANSFER
+     with Wireshark capture in peer-to-peer mode
+=====================================================================
+
+AIM
+  To write client-server programs using TCP Berkeley socket primitives
+  for a wired / wireless network so that (a) the client and server
+  exchange hello messages and (b) a file is transferred from client to
+  server, and to analyse the captured packets in Wireshark.
+
+THEORY
+
+1. Socket
+   A socket is one end-point of a two-way communication link between two
+   programs on a network. It is identified by IP address + port number.
+   Berkeley (BSD) sockets were introduced in 4.2BSD Unix; Windows uses the
+   compatible Winsock2 API (WSAStartup before use, closesocket at end,
+   link with ws2_32).
+
+   Port numbers: 0-1023 well-known (HTTP 80, FTP 21, DNS 53),
+   1024-49151 registered, 49152-65535 dynamic/ephemeral.
+
+2. TCP (Transmission Control Protocol) - Transport Layer
+   - Connection-oriented (connection set up before data).
+   - Reliable: sequence numbers, acknowledgements, retransmission.
+   - In-order, byte-stream delivery; flow control (sliding window);
+     congestion control; full duplex.
+   - Socket type SOCK_STREAM.
+
+3. Berkeley socket primitives
+   socket()   create an end-point (AF_INET, SOCK_STREAM, 0)
+   bind()     attach a local IP address and port (server)
+   listen()   mark the socket passive; set backlog queue
+   accept()   block until a client connects; returns a NEW socket
+   connect()  client actively opens a connection to server IP:port
+   send()/write()  send data;   recv()/read()  receive data
+   close() / closesocket()  release the connection
+
+4. TCP client-server flow
+      SERVER                          CLIENT
+      socket()                        socket()
+      bind()                            |
+      listen()                          |
+      accept()  <---- 3-way handshake -- connect()
+      recv()    <------ data ---------- send()
+      send()    ------- data ---------> recv()
+      close()   <---- 4-way FIN ------- close()
+
+5. Three-way handshake (connection establishment)
+      Client -> Server : SYN (seq = x)
+      Server -> Client : SYN + ACK (seq = y, ack = x+1)
+      Client -> Server : ACK (ack = y+1)
+   Connection termination: FIN -> ACK -> FIN -> ACK (four segments).
+
+6. Hello program
+   Server listens on TCP port 5010. Client connects and sends a hello
+   message; the server prints it and sends its own hello back.
+   Shows the basic request-reply exchange.
+
+7. File transfer program
+   Port 5011. Client sends the file NAME, then the file SIZE (so the
+   receiver knows how many bytes to read, because TCP is a byte stream
+   with no message boundaries), then the file content in chunks with a
+   loop around send()/recv(). Server saves it in received_files/.
+   Any file type (text, image, pdf) works because data is sent as bytes.
+
+8. Wireshark analysis
+   Filter tcp.port == 5010 (or 5011).
+   Observe: SYN, SYN-ACK, ACK; PSH,ACK segments carrying data; ACKs with
+   increasing ack numbers; FIN, ACK at the end.
+   Follow -> TCP Stream shows the text exchanged.
+   Statistics -> Flow Graph shows the arrows between the peers.
+   For one laptop use the loopback adapter (Npcap) and 127.0.0.1.
+
+ALGORITHM
+  Server: socket -> bind(port) -> listen -> accept -> recv name, size ->
+          loop recv into file until size bytes -> send reply -> close.
+  Client: socket -> connect(server IP, port) -> send name, size ->
+          loop read file and send -> recv reply -> close.
+
+CONCLUSION
+  Using TCP socket primitives, the client and server exchanged hello
+  messages and a file was transferred reliably. The connection set-up,
+  data transfer and termination were observed in Wireshark.
+
+VIVA QUESTIONS
+  Q. What is a socket?  A. Endpoint = IP address + port.
+  Q. Which call blocks on the server?  A. accept() (and recv()).
+  Q. Why does accept() return a new socket?  A. The listening socket keeps
+     accepting other clients; the new one talks to this client.
+  Q. Explain the 3-way handshake.  A. SYN, SYN-ACK, ACK.
+  Q. TCP vs UDP?  A. TCP connection-oriented and reliable; UDP
+     connectionless and unreliable but faster.
+  Q. Why send the file size first?  A. TCP has no message boundaries;
+     the receiver must know where the file ends.
+  Q. What is htons()?  A. Host-to-network short: converts port to
+     big-endian network byte order.
+
+
+=====================================================================
+Q12. TCP BERKELEY SOCKETS : (a) ARITHMETIC CALCULATOR
+                            (b) TRIGONOMETRIC CALCULATOR
+     with Wireshark capture in peer-to-peer mode
+=====================================================================
+
+AIM
+  To write a client-server program using TCP socket primitives where the
+  client sends an arithmetic / trigonometric expression and the server
+  computes and returns the result, and to analyse the packets using
+  Wireshark.
+
+THEORY
+
+1. Client-server model
+   The SERVER provides a service and waits passively for requests.
+   The CLIENT initiates a request and waits for the response.
+   Here the "service" is calculation: this is a simple form of
+   Remote Procedure Call (RPC) - the client asks a remote machine to run
+   a function and return the answer.
+
+2. TCP socket primitives used
+   Server: socket(), bind(), listen(), accept(), recv(), send(), close()
+   Client: socket(), connect(), send(), recv(), close()
+   (Details of each primitive and the 3-way handshake: see Q11.)
+
+3. Application-layer protocol (message format)
+   Both sides must agree on the format of messages. In this program each
+   request is one text line "<OPERATION> <numbers>", e.g.
+       "ADD 12 5"     "DIV 7 2"     "SIN 30"      "ACOS 0.5"
+   and each reply is one text line: "RESULT 17" or "ERROR <reason>".
+   The client sends "EXIT" to end the session.
+   A newline marks the end of each message because TCP is a byte stream.
+   Sending numbers as text avoids byte-order (endianness) problems
+   between different machines.
+
+4. Arithmetic calculator (port 5012)
+   Operations: ADD, SUB, MUL, DIV, MOD, POW (the client shows a menu).
+   Server checks for errors such as division by zero or a bad operator
+   and replies with an error message instead of crashing.
+
+5. Trigonometric calculator (port 5013)
+   Functions: SIN, COS, TAN, COSEC, SEC, COT (input in degrees) and
+   ASIN, ACOS, ATAN (inverse; answer in degrees).
+   The C++ math library (<cmath>) uses RADIANS, so degrees are converted:
+       radians = degrees x PI / 180
+   Inverse: degrees = radians x 180 / PI.
+   tan 90, sec 90, cosec 0, cot 0 are undefined -> server returns
+   "ERROR ... is undefined" instead of a wrong huge number.
+   Standard values: sin 30 = 0.5, cos 60 = 0.5, tan 45 = 1.
+
+6. Iterative vs concurrent server
+   Iterative: handles one client at a time (this program, one client
+   session, many requests in a loop until "exit").
+   Concurrent: creates a thread / process per client (see Q19).
+
+7. Wireshark analysis
+   Filter: tcp.port == 5012 (or 5013).
+   Each request and reply appears as a TCP segment with PSH,ACK flags.
+   Follow TCP Stream shows "ADD 12 5" in one colour and "RESULT 17" in the
+   other.
+   Note small RTT on a LAN and the ACK for every segment.
+
+ALGORITHM
+  Server:
+   1. Create TCP socket, bind to port, listen, accept client.
+   2. Loop: recv a line; if "EXIT" break.
+   3. Parse operands and operator / function name.
+   4. Compute (convert degrees to radians for trig); handle errors.
+   5. send the result line.
+   6. Close sockets.
+  Client:
+   1. Create socket, connect to server IP and port.
+   2. Loop: show menu, read choice and numbers, send "<OP> a b", recv and
+      print the result.
+   3. On Exit, send "EXIT" and close.
+
+CONCLUSION
+  An arithmetic and a trigonometric calculator were implemented as TCP
+  client-server applications. The client sent expressions, the server
+  evaluated them and returned results; the request-response exchange was
+  verified in Wireshark.
+
+VIVA QUESTIONS
+  Q. Why is TCP chosen for a calculator?  A. Requests and results must
+     arrive reliably and in order.
+  Q. In which unit do sin()/cos() work?  A. Radians.
+  Q. How does the server handle divide by zero?  A. Checks the divisor
+     and returns an error message.
+  Q. Why send numbers as text?  A. Avoids endianness / format issues.
+  Q. Iterative vs concurrent server?  A. One client at a time vs many
+     clients at the same time (threads/processes).
+  Q. What is RPC?  A. Calling a procedure on a remote machine as if it
+     were local.
+
+
+=====================================================================
+Q13. TCP BERKELEY SOCKETS : (a) AUDIO FILE TRANSFER
+                            (b) VIDEO FILE TRANSFER
+     with Wireshark capture in peer-to-peer mode
+=====================================================================
+
+AIM
+  To write a TCP client-server program that transfers audio (mp3/wav) and
+  video (mp4/avi) files between two machines, verify that the received
+  file is identical, and analyse the traffic in Wireshark.
+
+THEORY
+
+1. Multimedia files
+   Audio and video files are BINARY files (not text). They are usually
+   compressed: MP3, AAC (audio); MP4/H.264, AVI, MKV (video). They are
+   large (MBs to GBs), so they are sent in many chunks.
+   Binary files must be opened in BINARY mode (ios::binary / "rb", "wb")
+   so that bytes such as 0x0A or 0x1A are not changed by text-mode
+   conversion on Windows.
+
+2. Why TCP for file transfer
+   A media file must arrive COMPLETE and EXACT; even one wrong byte can
+   corrupt a video. TCP gives reliability (ACK + retransmission),
+   ordering (sequence numbers), flow control and congestion control.
+   (Live streaming often uses UDP/RTP because late data is useless, but
+   for downloading a file TCP is correct.)
+
+3. Transfer protocol used in the program (port 5014)
+   1. Client sends a header: type (AUDIO / VIDEO), file name and file
+      size, each on its own line.
+   2. Client reads the file in fixed-size chunks (e.g. 64 KB) and calls
+      send() in a loop (sendAll) until every byte is sent.
+   3. Server calls recv() in a loop until exactly "size" bytes are
+      received and writes them to received_media/.
+   4. After the data the client sends the CRC-32 checksum of the file.
+      The server computes its own CRC-32 of the received bytes, compares
+      the two and replies "OK ... CRC-32 verified" or "FAILED".
+      Transfer time is printed.
+
+4. TCP features seen with large files
+   - Segmentation: data split into segments of MSS (~1460 bytes on
+     Ethernet, MTU 1500 - 20 IP - 20 TCP).
+   - Sliding window / window size: receiver advertises how much it can
+     accept (flow control); window scaling for large windows.
+   - Cumulative ACKs, delayed ACKs.
+   - Congestion control: slow start, congestion avoidance (AIMD), fast
+     retransmit after 3 duplicate ACKs.
+   - Throughput = file size / transfer time.
+
+5. Wireshark analysis
+   Filter: tcp.port == 5014.
+   Observe the 3-way handshake, a long sequence of full-size segments,
+   growing sequence numbers, ACKs, window size field, and FIN at the end.
+   Statistics -> Conversations: total bytes. Statistics -> TCP Stream
+   Graphs -> Stevens / Throughput graph shows the transfer rate.
+   Statistics -> I/O Graph shows packets per second.
+
+ALGORITHM
+  Sender (client):
+   1. Read file path; open in binary mode; find size.
+   2. Connect to server; send type, name and size.
+   3. Loop: read 64 KB chunk; sendAll(chunk); update CRC; until EOF.
+   4. Send the CRC-32; receive "OK"/"FAILED" from the server; close.
+  Receiver (server):
+   1. socket, bind, listen, accept.
+   2. Receive type, name and size; create output file in binary mode.
+   3. Loop recv until size bytes; write; update CRC.
+   4. Receive sender's CRC; compare with own CRC; send "OK" or
+      "FAILED"; close file and socket.
+
+CONCLUSION
+  Audio and video files were transferred over TCP sockets. The received
+  files had the same size and CRC-32 as the originals and played
+  correctly, showing TCP's reliable byte-stream delivery. The segments,
+  ACKs and window behaviour were analysed in Wireshark.
+
+VIVA QUESTIONS
+  Q. Why open media files in binary mode?  A. To avoid text conversions
+     that corrupt bytes.
+  Q. Why is a loop needed around send()/recv()?  A. They may transfer
+     fewer bytes than requested.
+  Q. What is MSS?  A. Maximum Segment Size, ~1460 bytes on Ethernet.
+  Q. How do you verify the file is correct?  A. Compare size and a
+     checksum (CRC-32 / MD5) of both files.
+  Q. Why do streaming apps use UDP?  A. Low delay; a late packet is
+     useless, retransmission not wanted.
+  Q. What is slow start?  A. TCP congestion window starts small and
+     doubles each RTT until a threshold.
+
+
+=====================================================================
+Q14. UDP BERKELEY SOCKETS : FILE TRANSFER
+     (Script, Text, Audio and Video - one file each)
+     with Wireshark capture in peer-to-peer mode
+=====================================================================
+
+AIM
+  To write a program using UDP Berkeley sockets to transfer a script,
+  a text, an audio and a video file between two machines, and to analyse
+  the datagrams in Wireshark.
+
+THEORY
+
+1. UDP (User Datagram Protocol) - RFC 768
+   - Connectionless: no handshake, each datagram is independent.
+   - Unreliable: no ACK, no retransmission, no ordering, no flow or
+     congestion control. Datagrams may be lost, duplicated or reordered.
+   - Message oriented: message boundaries are preserved (one sendto() =
+     one datagram = one recvfrom()).
+   - Fast and light: header is only 8 bytes.
+   - Used by DNS (53), DHCP (67/68), TFTP (69), SNMP, VoIP, video
+     streaming, online games.
+
+2. UDP header (8 bytes)
+   | Source port (16) | Destination port (16) |
+   | Length (16)      | Checksum (16)         |
+   Length = header + data. Checksum covers a pseudo-header (IPs) + header
+   + data; optional in IPv4.
+
+3. UDP socket primitives
+   socket(AF_INET, SOCK_DGRAM, 0)
+   bind()       (receiver binds to a known port)
+   sendto(sock, buf, len, 0, &destAddr, addrLen)
+   recvfrom(sock, buf, len, 0, &srcAddr, &addrLen)
+   close()
+   No listen(), accept() or connect() needed.
+
+      RECEIVER                     SENDER
+      socket()                     socket()
+      bind(port 5015)                 |
+      recvfrom()  <--- datagram --- sendto()
+      sendto(ACK) ---- datagram --> recvfrom()
+
+4. Problems when sending files with UDP and the solution used
+   A file is larger than one datagram (max 65,507 bytes; to avoid IP
+   fragmentation keep below MTU, here 1400-byte chunks). Because UDP may
+   lose or reorder chunks, the program adds its own reliability at the
+   application layer (like TFTP):
+     - Each chunk carries a sequence number.
+     - Receiver sends an ACK for each chunk.
+     - Sender waits with a timeout (SO_RCVTIMEO) and resends if no ACK
+       (Stop-and-Wait ARQ).
+     - Receiver ignores duplicate chunks.
+     - First packet carries file name and size; last packet marks END.
+     - A CRC-32 of the whole file confirms the copy is identical.
+
+5. TCP vs UDP
+                   TCP                         UDP
+   Connection      Connection-oriented         Connectionless
+   Reliability     Reliable (ACK, retransmit)  Unreliable
+   Ordering        Guaranteed                  Not guaranteed
+   Header          20-60 bytes                 8 bytes
+   Speed           Slower                      Faster
+   Boundaries      Byte stream                 Message (datagram)
+   Flow/congestion Yes                         No
+   Examples        HTTP, FTP, SMTP, SSH        DNS, DHCP, VoIP, games
+
+6. Wireshark analysis
+   Filter: udp.port == 5015.
+   No SYN/FIN - data starts immediately. Each row is one datagram; the
+   UDP header shows ports, length and checksum. Note the alternating
+   DATA chunks and small ACK datagrams, and any repeated chunk after a
+   timeout.
+
+ALGORITHM
+  Sender:
+   1. Create UDP socket; set receive timeout.
+   2. Send header (name, size); wait for ACK (resend on timeout).
+   3. For seq = 0,1,2...: read 1400 bytes, send [seq|data], wait for
+      ACK(seq), resend on timeout.
+   4. Send END; repeat for each of the 4 files.
+  Receiver:
+   1. Create UDP socket; bind to 5015.
+   2. recvfrom; if header -> create file; if data with expected seq ->
+      write and advance; always send ACK(seq).
+   3. On END close the file, print size and CRC.
+
+CONCLUSION
+  Script, text, audio and video files were transferred using UDP sockets.
+  Since UDP is unreliable, sequence numbers, ACKs and timeouts were added
+  in the application, and all four files were received correctly. The
+  connectionless datagrams were observed in Wireshark.
+
+VIVA QUESTIONS
+  Q. Size of UDP header?  A. 8 bytes.
+  Q. Which calls are used instead of send/recv?  A. sendto / recvfrom.
+  Q. Does UDP need listen/accept?  A. No, it is connectionless.
+  Q. How did you make UDP reliable?  A. Sequence numbers, ACKs, timeout
+     and retransmission at the application layer.
+  Q. Name protocols that use UDP.  A. DNS, DHCP, TFTP, SNMP, RTP.
+  Q. Maximum UDP payload?  A. 65,507 bytes (IPv4).
+
+
+=====================================================================
+Q15. ANALYZE PACKET FORMATS OF ETHERNET, IP, TCP AND UDP USING
+     WIRESHARK FOR WIRED AND WIRELESS NETWORKS
+=====================================================================
+
+AIM
+  To capture traffic on a wired and a wireless network using Wireshark
+  and study every field of the Ethernet, IPv4, TCP and UDP headers.
+
+THEORY
+
+1. Wireshark
+   A free, open-source packet analyzer. It puts the network card in
+   promiscuous mode (using Npcap/libpcap), captures frames and decodes
+   every protocol layer.
+   Panes: Packet List (one row per frame), Packet Details (layer tree),
+   Packet Bytes (hex + ASCII).
+   Capture filter (before capture): host 192.168.1.5, port 80
+   Display filter (after capture): ip.addr==192.168.1.5, tcp, udp,
+   tcp.port==80, dns, arp, icmp, tcp.flags.syn==1
+   Fiddler is a similar tool but only for HTTP/HTTPS (web proxy).
+
+2. Encapsulation (TCP/IP model)
+   Application data
+   -> TCP/UDP segment (Transport header added)
+   -> IP packet (IP header)
+   -> Ethernet frame (Ethernet header + FCS trailer)
+   -> bits on the wire.
+
+3. ETHERNET II frame (IEEE 802.3) - Data Link Layer
+   | Preamble 7 | SFD 1 | Dest MAC 6 | Src MAC 6 | Type 2 |
+   | Data 46-1500 | FCS 4 |
+   Preamble/SFD: synchronization (not shown in Wireshark).
+   Destination / Source MAC: 48-bit hardware addresses
+     (ff:ff:ff:ff:ff:ff = broadcast).
+   EtherType: 0x0800 IPv4, 0x0806 ARP, 0x86DD IPv6.
+   Data: 46 to 1500 bytes (padding if less than 46). MTU = 1500.
+   FCS: CRC-32 for error detection.
+   Frame size 64 to 1518 bytes.
+
+4. IPv4 header (20-60 bytes) - Network Layer
+   Version (4) = 4 | IHL (4) header length in 32-bit words (5 = 20 B)
+   DSCP/ECN (8) - type of service / priority
+   Total Length (16) - header + data, max 65,535
+   Identification (16), Flags (3: reserved, DF, MF), Fragment Offset (13)
+     - used for fragmentation and reassembly
+   TTL (8) - decremented by each router; 0 -> discarded (ICMP Time
+     Exceeded). Windows default 128, Linux 64.
+   Protocol (8) - 1 ICMP, 6 TCP, 17 UDP, 89 OSPF
+   Header Checksum (16) - covers header only
+   Source IP (32), Destination IP (32), Options (0-40 bytes)
+
+5. TCP header (20-60 bytes) - Transport Layer
+   Source port (16), Destination port (16)
+   Sequence number (32) - number of the first data byte
+   Acknowledgment number (32) - next byte expected
+   Header length / Data offset (4), Reserved
+   Flags: URG, ACK, PSH, RST, SYN, FIN (and CWR, ECE)
+   Window size (16) - flow control (receiver buffer space)
+   Checksum (16) - header + data + pseudo-header
+   Urgent pointer (16), Options (MSS, window scale, SACK, timestamps)
+
+6. UDP header (8 bytes)
+   Source port (16), Destination port (16), Length (16), Checksum (16)
+
+7. Wired vs wireless capture
+   Wired (Ethernet adapter): frames appear as Ethernet II.
+   Wireless (Wi-Fi adapter): in normal (managed) mode Windows shows the
+   Wi-Fi frames converted to Ethernet II, so the same fields are seen.
+   In monitor mode (Linux / special adapters) the real IEEE 802.11 frame
+   is seen: Frame Control, Duration, Address 1-4 (receiver, transmitter,
+   BSSID...), Sequence Control, plus radiotap info (signal strength,
+   channel, data rate). Wireless shows more retransmissions and higher
+   delay variation.
+
+PROCEDURE (summary)
+  1. Open Wireshark, start capture on Ethernet, then on Wi-Fi.
+  2. Generate traffic: ping, open a website, nslookup, run the TCP/UDP
+     programs.
+  3. Stop; apply filters eth, ip, tcp, udp; select a packet and expand
+     each layer; note every field value in the observation table.
+  4. Compare wired and wireless captures.
+
+CONCLUSION
+  Packets were captured on wired and wireless networks and the fields of
+  the Ethernet, IPv4, TCP and UDP headers were identified and explained,
+  showing encapsulation across the layers.
+
+VIVA QUESTIONS
+  Q. Size of Ethernet header?  A. 14 bytes (+4 FCS).
+  Q. EtherType of IPv4 / ARP?  A. 0x0800 / 0x0806.
+  Q. Minimum IPv4 header?  A. 20 bytes (IHL = 5).
+  Q. Protocol number of TCP / UDP?  A. 6 / 17.
+  Q. Which TCP flags open and close a connection?  A. SYN / FIN.
+  Q. Capture filter vs display filter?  A. Capture filter limits what is
+     recorded; display filter only hides packets already captured.
+  Q. What is promiscuous mode?  A. NIC accepts all frames, not only
+     those addressed to it.
+
+
+=====================================================================
+Q16. IMPLEMENT SUBNETTING AND TEST IP ADDRESSING SCHEMES
+     USING CISCO PACKET TRACER
+=====================================================================
+
+AIM
+  To divide a given network (192.168.10.0/24) into subnets, assign IP
+  addresses to the hosts of each subnet, build the network in Cisco
+  Packet Tracer, and test the addressing scheme with ping.
+
+THEORY
+
+1. IPv4 address
+   32-bit address written as four decimal octets: 192.168.10.65.
+   It has two parts: NETWORK ID (identifies the network) and HOST ID
+   (identifies the device in that network). The subnet mask tells where
+   the split is (1s = network, 0s = host).
+
+2. Classful addressing
+   Class  First octet  Default mask        Prefix  Networks / hosts
+   A      1 - 126      255.0.0.0           /8      126 / 16,777,214
+   B      128 - 191    255.255.0.0         /16     16,384 / 65,534
+   C      192 - 223    255.255.255.0       /24     2,097,152 / 254
+   D      224 - 239    Multicast
+   E      240 - 255    Reserved / experimental
+   127.x.x.x = loopback. Private: 10/8, 172.16/12, 192.168/16.
+
+3. Subnetting
+   Dividing one large network into smaller networks (subnets) by
+   BORROWING bits from the host part.
+   Advantages: less broadcast traffic, better security and management,
+   efficient use of addresses, easier troubleshooting.
+
+   Formulas (n = bits borrowed, h = host bits left):
+     Number of subnets         = 2^n
+     Usable hosts per subnet   = 2^h - 2   (minus network and broadcast)
+     Block size (increment)    = 256 - value of the interesting octet of
+                                 the new mask  (= 2^h for the last octet)
+     Network address  = first address of the block (host bits all 0)
+     Broadcast address= last address of the block (host bits all 1)
+     First host = network + 1, Last host = broadcast - 1
+
+4. CIDR (Classless Inter-Domain Routing)
+   Writes the mask as a prefix length: /26 = 26 ones =
+   255.255.255.192. Removes class boundaries; allows supernetting
+   (route aggregation).
+
+5. Worked example: 192.168.10.0/24 into 4 subnets
+   Need 4 subnets -> 2^n >= 4 -> n = 2 bits borrowed.
+   New prefix = /24 + 2 = /26 -> mask 255.255.255.192.
+   Host bits = 6 -> hosts = 2^6 - 2 = 62 per subnet.
+   Block size = 256 - 192 = 64.
+
+   Subnet  Network          First host      Last host       Broadcast
+   1       192.168.10.0     192.168.10.1    192.168.10.62   192.168.10.63
+   2       192.168.10.64    192.168.10.65   192.168.10.126  192.168.10.127
+   3       192.168.10.128   192.168.10.129  192.168.10.190  192.168.10.191
+   4       192.168.10.192   192.168.10.193  192.168.10.254  192.168.10.255
+
+   Usually the first host of each subnet is the router (gateway) address.
+
+6. VLSM (Variable Length Subnet Mask)
+   Different subnets get different mask sizes according to need
+   (e.g. /26 for 50 hosts, /27 for 25 hosts, /30 for router-to-router
+   links with 2 hosts). Allocate the largest subnet first. Saves
+   addresses compared to fixed-length subnetting.
+
+7. Testing in Packet Tracer
+   - Router with 4 interfaces (or a router-on-a-stick) - each interface
+     is the gateway of one subnet: g0/0 192.168.10.1/26, g0/1
+     192.168.10.65/26, etc.
+   - Each subnet: one switch and PCs with IP, mask 255.255.255.192 and
+     the correct gateway.
+   - ping within a subnet (works without router), ping across subnets
+     (needs the router), check show ip route (C and L routes).
+   - Wrong mask / wrong gateway gives "Request timed out" or
+     "Destination host unreachable" - this tests the scheme.
+   The SubnetCalculator.cpp program prints this table automatically.
+
+CONCLUSION
+  The network 192.168.10.0/24 was divided into four /26 subnets of 62
+  hosts each. Addresses were assigned and the network was built in Packet
+  Tracer; ping between hosts in the same and different subnets confirmed
+  that the addressing scheme was correct.
+
+VIVA QUESTIONS
+  Q. What is subnetting?  A. Dividing a network into smaller networks by
+     borrowing host bits.
+  Q. Why subtract 2 from hosts?  A. Network and broadcast addresses
+     cannot be given to hosts.
+  Q. Mask for /27?  A. 255.255.255.224 (32 addresses, 30 hosts).
+  Q. Best mask for a point-to-point link?  A. /30 (2 usable hosts).
+  Q. What is CIDR?  A. Classless addressing with prefix length notation.
+  Q. What is VLSM?  A. Using different masks for different subnets.
+  Q. Broadcast address of 192.168.10.70/26?  A. 192.168.10.127.
+
+
+=====================================================================
+Q17. DNS LOOKUP PROGRAM : given a URL return its IP address and
+     given an IP address return its URL (host name)
+=====================================================================
+
+AIM
+  To write a program that performs DNS lookup: for a host name / URL it
+  returns the IP address(es) (forward lookup), and for an IP address it
+  returns the host name (reverse lookup).
+
+THEORY
+
+1. DNS (Domain Name System)
+   People remember names (www.google.com); computers route using IP
+   addresses (142.250.x.x). DNS is a distributed, hierarchical database
+   that translates names to IP addresses and back. It is an Application
+   Layer protocol using UDP port 53 (TCP 53 for large replies and zone
+   transfers).
+
+2. DNS hierarchy (domain name space)
+   Root (.)  ->  Top-Level Domains (TLD): .com .org .in .edu
+            ->  Second-level domains: google.com, example.org
+            ->  Sub-domains / hosts: www.google.com, mail.google.com
+   A FQDN (Fully Qualified Domain Name) ends at the root: www.google.com.
+   Servers: Root name servers (13 named sets), TLD servers,
+   Authoritative servers (hold the real records), Local / recursive
+   resolver (ISP or 8.8.8.8).
+
+3. Resolution process
+   1. Program asks the OS resolver; it checks its cache and hosts file.
+   2. Query goes to the local DNS server (recursive query).
+   3. Local server asks root -> TLD -> authoritative server
+      (iterative queries) and caches the answer for its TTL.
+   4. Answer returns to the client.
+   Recursive query: server must give the final answer.
+   Iterative query: server gives a referral to the next server.
+
+4. Resource records
+   A      name -> IPv4 address
+   AAAA   name -> IPv6 address
+   CNAME  alias -> canonical (real) name
+   MX     mail server of a domain
+   NS     name server of a domain
+   PTR    IP address -> name (reverse lookup)
+   SOA    start of authority (zone info), TXT text records.
+
+5. Forward and reverse lookup
+   Forward lookup : name -> IP (A / AAAA records).
+   Reverse lookup : IP -> name (PTR record). The IP is written in reverse
+   under a special domain:
+     8.8.8.8  -> 8.8.8.8.in-addr.arpa  -> dns.google
+     IPv6 uses ip6.arpa.
+   Not every IP has a PTR record, so reverse lookup may fail.
+
+6. Socket API functions used
+   getaddrinfo(host, NULL, &hints, &res)  - forward lookup; returns a
+     linked list of addresses (IPv4 and IPv6); ai_canonname gives the
+     canonical name when AI_CANONNAME is set.
+   getnameinfo(addr, len, host, size, NULL, 0, NI_NAMEREQD) - reverse
+     lookup (PTR).
+   inet_pton() / inet_ntop() - convert text IP <-> binary.
+   freeaddrinfo() - free the list. (Older: gethostbyname,
+   gethostbyaddr.) On Windows WSAStartup must be called first.
+
+7. DNS message format (seen in Wireshark, filter "dns")
+   Header (ID, flags QR/opcode/AA/TC/RD/RA/rcode, counts) +
+   Question + Answer + Authority + Additional sections.
+   A query and its response have the same transaction ID.
+
+ALGORITHM
+  1. Initialise sockets (WSAStartup on Windows).
+  2. Read input from the user (loop until "exit").
+  3. If the input is a valid IP address (inet_pton succeeds):
+       call getnameinfo -> print host name, or "no PTR record".
+  4. Else treat it as a host name (strip "http://", path):
+       call getaddrinfo with AF_UNSPEC and AI_CANONNAME ->
+       print canonical name and every IPv4 (A) and IPv6 (AAAA) address.
+  5. Free the result list; repeat. 6. Clean up and stop.
+
+CONCLUSION
+  A DNS lookup program was implemented using getaddrinfo() and
+  getnameinfo(). Host names were resolved to their IPv4/IPv6 addresses and
+  IP addresses were resolved to host names using PTR records.
+
+VIVA QUESTIONS
+  Q. Port used by DNS?  A. 53 (UDP mostly, TCP for big replies).
+  Q. Record for name -> IPv4?  A. A record. IPv6?  A. AAAA.
+  Q. Record for reverse lookup?  A. PTR.
+  Q. What is in-addr.arpa?  A. Special domain for IPv4 reverse lookup.
+  Q. Recursive vs iterative query?  A. Recursive = final answer
+     required; iterative = referral allowed.
+  Q. Which command does DNS lookup?  A. nslookup (Windows), dig (Linux).
+  Q. What is a CNAME?  A. An alias pointing to the canonical name.
+
+
+=====================================================================
+Q18. PROGRAM TO ANALYZE PACKET FORMATS CAPTURED THROUGH WIRESHARK
+     FOR A WIRED NETWORK : 1. Ethernet  2. IP  3. TCP  4. UDP
+=====================================================================
+
+AIM
+  To write a program that reads a packet capture file saved by Wireshark
+  (.pcap) and decodes and prints the fields of the Ethernet, IPv4, TCP
+  and UDP headers of every packet.
+
+THEORY
+
+1. Packet capture and the pcap file format
+   Wireshark (libpcap / Npcap) saves captured packets in a file.
+   The classic .pcap format (save as "Wireshark/tcpdump - pcap"; the
+   newer .pcapng format is different) is:
+     Global header (24 bytes)
+       magic number (4) 0xA1B2C3D4 (tells byte order; 0xD4C3B2A1 means
+                        swapped), version major/minor (2+2),
+       thiszone (4), sigfigs (4), snaplen (4),
+       network / link type (4): 1 = Ethernet, 0 = BSD loopback (NULL),
+                                101 = raw IP
+     Then for every packet:
+       Packet header (16 bytes): ts_sec, ts_usec, incl_len, orig_len
+       Packet data (incl_len bytes) = the frame starting with Ethernet.
+
+2. Parsing = reading fields at fixed offsets
+   Network headers are stored in BIG-ENDIAN (network byte order); the
+   program converts with ntohs() / ntohl() or by combining bytes
+   ((b[0] << 8) | b[1]).
+
+3. Ethernet II header (14 bytes, offset 0)
+   0-5   Destination MAC
+   6-11  Source MAC
+   12-13 EtherType: 0x0800 IPv4, 0x0806 ARP, 0x86DD IPv6
+   Print MAC as xx:xx:xx:xx:xx:xx.
+
+4. IPv4 header (offset 14, length = IHL x 4, min 20)
+   byte 0   Version (upper 4 bits) and IHL (lower 4 bits)
+   byte 1   DSCP / ECN (type of service)
+   2-3      Total length
+   4-5      Identification
+   6-7      Flags (DF, MF) and fragment offset
+   8        TTL
+   9        Protocol: 1 ICMP, 6 TCP, 17 UDP
+   10-11    Header checksum
+   12-15    Source IP,  16-19 Destination IP
+
+5. TCP header (offset 14 + IHL x 4, length = data offset x 4)
+   0-1 source port, 2-3 destination port, 4-7 sequence number,
+   8-11 acknowledgement number, 12 data offset (upper 4 bits),
+   13 flags (CWR ECE URG ACK PSH RST SYN FIN), 14-15 window,
+   16-17 checksum, 18-19 urgent pointer, then options.
+   Payload length = IP total length - IP header - TCP header.
+
+6. UDP header (8 bytes)
+   0-1 source port, 2-3 destination port, 4-5 length, 6-7 checksum.
+
+7. Application identification by port
+   80 HTTP, 443 HTTPS, 53 DNS, 21 FTP, 22 SSH, 25 SMTP, 67/68 DHCP,
+   5001-5020 our lab programs.
+
+8. Statistics produced
+   Total packets, number of IPv4 / ARP / TCP / UDP / ICMP / other
+   packets, total bytes - similar to Wireshark's Protocol Hierarchy.
+
+ALGORITHM
+  1. Open the .pcap file in binary mode; read the 24-byte global header.
+  2. Check the magic number (byte order) and read the link type.
+  3. Loop: read a 16-byte packet header; read incl_len bytes of data.
+  4. Decode Ethernet (or skip the 4-byte NULL header for loopback):
+     print MACs and EtherType.
+  5. If EtherType = 0x0800: decode IPv4 fields; compute header length.
+  6. If protocol = 6 decode TCP and print flags; if 17 decode UDP.
+  7. Update counters; repeat until end of file.
+  8. Print the summary statistics.
+
+PROCEDURE
+  1. Capture traffic in Wireshark on the Ethernet adapter (ping, web
+     page, our TCP/UDP programs).
+  2. File -> Save As -> type "Wireshark/tcpdump - pcap" -> capture.pcap.
+  3. Run: PacketAnalyzer capture.pcap  and compare the output with the
+     Wireshark detail pane for the same packet numbers.
+
+CONCLUSION
+  A packet analyzer program was written that reads a Wireshark .pcap file
+  and decodes the Ethernet, IPv4, TCP and UDP header fields of each
+  packet. The output matched the values shown by Wireshark.
+
+VIVA QUESTIONS
+  Q. Size of pcap global header / packet header?  A. 24 / 16 bytes.
+  Q. Why ntohs / ntohl?  A. Network byte order is big-endian; host may
+     be little-endian.
+  Q. How do you find where the TCP header starts?  A. 14 + IHL x 4.
+  Q. Which IP field tells TCP or UDP?  A. Protocol field (6 / 17).
+  Q. What is link type 1?  A. Ethernet (DLT_EN10MB).
+  Q. pcap vs pcapng?  A. pcapng is the newer block-based format with
+     more metadata; this program reads classic pcap.
+
+
+=====================================================================
+Q19. TCP BERKELEY SOCKETS : MULTITHREADED CHAT
+     with Wireshark capture in peer-to-peer mode
+=====================================================================
+
+AIM
+  To write a multithreaded chat application using TCP socket primitives
+  in which a server handles many clients at the same time, each client
+  can send and receive messages simultaneously, and to analyse the
+  traffic in Wireshark.
+
+THEORY
+
+1. Process and thread
+   Process: a program in execution with its own memory.
+   Thread : a lightweight unit of execution inside a process; threads
+   share the same memory (global data, open sockets) but have their own
+   stack and registers. Creating and switching threads is cheaper than
+   processes.
+   APIs: Windows CreateThread() / _beginthreadex(), POSIX
+   pthread_create(), C++11 std::thread.
+
+2. Why multithreading in a chat
+   recv() and accept() are BLOCKING calls. A single-threaded server would
+   be stuck waiting for one client. Using threads:
+   - SERVER: main thread loops on accept(); for every new client it
+     creates a new thread (one thread per client). That thread receives
+     the client's messages and BROADCASTS them to all other clients.
+     This is a CONCURRENT server.
+   - CLIENT: two threads - the main thread reads from the keyboard and
+     sends; a second thread waits on recv() and prints incoming
+     messages. So the user can type and receive at the same time
+     (full duplex).
+
+3. Synchronization
+   All client threads use a shared list of connected sockets. If two
+   threads change or read it at the same time, a RACE CONDITION occurs.
+   A MUTEX (Windows CRITICAL_SECTION / pthread_mutex_t / std::mutex)
+   gives mutual exclusion: lock before using the list, unlock after.
+   The section of code between them is the CRITICAL SECTION.
+   Deadlock: two threads waiting for each other's locks forever -
+   avoided by holding only one lock and for a short time.
+
+4. TCP primitives used
+   Server: socket, bind (port 5020), listen, accept (loop), recv, send,
+           close.  Client: socket, connect, send, recv, close.
+   TCP keeps each client's messages reliable and in order. Each message
+   ends with a newline because TCP is a byte stream.
+
+5. Architecture
+          Client A ----\                /---- thread A
+          Client B ------> Server main --+---- thread B   shared client
+          Client C ----/   (accept loop) \---- thread C   list + mutex
+   Message from A -> thread A -> broadcast to B and C.
+   "/quit" -> server removes the client and announces "left the chat".
+
+6. Iterative vs concurrent servers
+   Iterative : one client at a time (simple, slow for many clients).
+   Concurrent: multiple clients at once using threads, processes (fork)
+               or I/O multiplexing (select / poll / epoll).
+
+7. Wireshark analysis
+   Filter: tcp.port == 5020.
+   You see a separate TCP connection (3-way handshake) for each client,
+   each with a different client port number. One message from client A
+   appears as one segment A -> server followed by one segment server ->
+   each other client (broadcast). Statistics -> Conversations lists one
+   conversation per client.
+
+ALGORITHM
+  Server:
+   1. Create socket, bind 5020, listen; initialise mutex.
+   2. Loop: s = accept(); create thread handleClient(s).
+   handleClient:
+   3. recv the user name; lock, add s to list, unlock; announce join.
+   4. Loop: recv a line; if "/quit" or connection closed -> break;
+      broadcast "name: message" to all other sockets (under lock).
+   5. Lock, remove s, unlock; announce leave; close s.
+  Client:
+   1. Connect to server; send name.
+   2. Start receiver thread: loop recv and print.
+   3. Main thread: loop read line from keyboard and send; "/quit" ends.
+
+CONCLUSION
+  A multithreaded TCP chat was implemented. The server created a thread
+  for every client and broadcast messages to all others using a mutex to
+  protect the shared client list, and each client used separate threads
+  for sending and receiving. The multiple TCP connections were observed
+  in Wireshark.
+
+VIVA QUESTIONS
+  Q. Why threads in a chat server?  A. To serve many clients at once;
+     accept/recv are blocking.
+  Q. Thread vs process?  A. Threads share memory and are lighter.
+  Q. What is a race condition?  A. Wrong result when threads access
+     shared data at the same time without synchronization.
+  Q. What is a mutex?  A. A lock that allows only one thread in the
+     critical section.
+  Q. How does the client receive while typing?  A. A separate receiver
+     thread.
+  Q. Other way to handle many clients without threads?  A. select() /
+     poll() I/O multiplexing.
+
+
+=====================================================================
+Q20. UDP BERKELEY SOCKETS : MULTITHREADED CHAT
+     with Wireshark capture in peer-to-peer mode
+=====================================================================
+
+AIM
+  To write a multithreaded peer-to-peer chat program using UDP socket
+  primitives in which each peer can send and receive messages at the
+  same time, and to analyse the datagrams in Wireshark.
+
+THEORY
+
+1. UDP recap
+   Connectionless, unreliable, message-oriented transport protocol with
+   an 8-byte header (source port, destination port, length, checksum).
+   No handshake, no ACKs, no ordering. Fast, low overhead; suitable for
+   short messages, real-time apps, broadcast and multicast.
+   Primitives: socket(AF_INET, SOCK_DGRAM, 0), bind(), sendto(),
+   recvfrom(), close(). No listen / accept / connect.
+
+2. Peer-to-peer model
+   There is no separate server. Every peer runs the SAME program:
+     UdpChatPeer <myPort> <otherIP> <otherPort>
+   e.g. Window 1: UdpChatPeer 6001 127.0.0.1 6002
+        Window 2: UdpChatPeer 6002 127.0.0.1 6001
+   Each peer binds to its own port and sends to the other peer's IP and
+   port. Both peers are equal: each acts as
+   client (sending) and server (receiving).
+
+3. Why two threads
+   recvfrom() blocks until a datagram arrives, and reading the keyboard
+   (getline) also blocks. With one thread the user could not receive
+   while typing. So:
+     Receiver thread : loop recvfrom() and print the message.
+     Main thread     : loop read keyboard and sendto() the peer.
+   Both use the same socket; a UDP socket can be used by two threads at
+   once (one only sends, one only receives), so no lock is needed here.
+   Each message is sent as "name: text"; the peer also announces
+   "*** name is online" at start and "*** name left the chat" on /quit.
+
+4. Message boundaries
+   Each sendto() produces exactly one datagram and one recvfrom()
+   returns exactly one message, so no newline framing is needed (unlike
+   TCP).
+
+5. Reliability issues
+   A chat message may be lost or arrive out of order (rare on a LAN). The
+   program does not retransmit; this shows UDP's nature. Real apps add
+   sequence numbers / ACKs if needed. On Windows, an ICMP "port
+   unreachable" (peer not running) can make recvfrom() fail with
+   WSAECONNRESET; the program disables this with SIO_UDP_CONNRESET.
+
+6. TCP chat vs UDP chat
+                     TCP chat (Q19)            UDP chat (Q20)
+   Model             Client-server             Peer-to-peer
+   Connection        3-way handshake           None
+   Reliability       Guaranteed                Not guaranteed
+   Server threads    One per client            Not needed
+   Message framing   Newline needed            Datagram = message
+   Overhead          Higher                    Lower
+
+7. Wireshark analysis
+   Filter: udp.port == 6001 || udp.port == 6002 (the ports you chose).
+   No SYN/ACK/FIN - the first packet already carries the message. Each
+   line typed = one UDP datagram; the UDP header shows ports, length
+   (8 + message bytes) and checksum; the message is visible in the bytes
+   pane. Statistics -> Conversations -> UDP shows the two peers.
+
+ALGORITHM
+  1. Read myPort, otherIP, otherPort (command line or prompt) and the
+     user's name.
+  2. Create UDP socket; bind to myPort; build peer address.
+  3. Send "*** name is online"; create receiver thread:
+       loop: n = recvfrom(); if n > 0 print the message.
+  4. Main thread: loop read a line; if "/quit" send "left the chat" and
+     break; else sendto(peer, "name: line").
+  5. Close the socket and exit.
+  Run the program in two windows / laptops with ports swapped.
+
+CONCLUSION
+  A multithreaded UDP chat was implemented in peer-to-peer mode. One
+  thread received datagrams while the other sent the user's messages, so
+  both peers could chat simultaneously. The connectionless datagrams
+  without handshake or acknowledgements were observed in Wireshark.
+
+VIVA QUESTIONS
+  Q. Which calls send/receive in UDP?  A. sendto() / recvfrom().
+  Q. Is there a server in this chat?  A. No, it is peer-to-peer; each
+     peer binds its own port.
+  Q. Why use threads?  A. recvfrom and keyboard input both block.
+  Q. Can messages be lost?  A. Yes, UDP gives no guarantee.
+  Q. Does UDP need newline framing?  A. No, datagrams keep boundaries.
+  Q. Difference from TCP chat in Wireshark?  A. No handshake, no ACKs,
+     no FIN; one datagram per message.
+
+

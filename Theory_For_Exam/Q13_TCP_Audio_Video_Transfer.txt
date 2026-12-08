@@ -1,0 +1,89 @@
+=====================================================================
+Q13. TCP BERKELEY SOCKETS : (a) AUDIO FILE TRANSFER
+                            (b) VIDEO FILE TRANSFER
+     with Wireshark capture in peer-to-peer mode
+=====================================================================
+
+AIM
+  To write a TCP client-server program that transfers audio (mp3/wav) and
+  video (mp4/avi) files between two machines, verify that the received
+  file is identical, and analyse the traffic in Wireshark.
+
+THEORY
+
+1. Multimedia files
+   Audio and video files are BINARY files (not text). They are usually
+   compressed: MP3, AAC (audio); MP4/H.264, AVI, MKV (video). They are
+   large (MBs to GBs), so they are sent in many chunks.
+   Binary files must be opened in BINARY mode (ios::binary / "rb", "wb")
+   so that bytes such as 0x0A or 0x1A are not changed by text-mode
+   conversion on Windows.
+
+2. Why TCP for file transfer
+   A media file must arrive COMPLETE and EXACT; even one wrong byte can
+   corrupt a video. TCP gives reliability (ACK + retransmission),
+   ordering (sequence numbers), flow control and congestion control.
+   (Live streaming often uses UDP/RTP because late data is useless, but
+   for downloading a file TCP is correct.)
+
+3. Transfer protocol used in the program (port 5014)
+   1. Client sends a header: type (AUDIO / VIDEO), file name and file
+      size, each on its own line.
+   2. Client reads the file in fixed-size chunks (e.g. 64 KB) and calls
+      send() in a loop (sendAll) until every byte is sent.
+   3. Server calls recv() in a loop until exactly "size" bytes are
+      received and writes them to received_media/.
+   4. After the data the client sends the CRC-32 checksum of the file.
+      The server computes its own CRC-32 of the received bytes, compares
+      the two and replies "OK ... CRC-32 verified" or "FAILED".
+      Transfer time is printed.
+
+4. TCP features seen with large files
+   - Segmentation: data split into segments of MSS (~1460 bytes on
+     Ethernet, MTU 1500 - 20 IP - 20 TCP).
+   - Sliding window / window size: receiver advertises how much it can
+     accept (flow control); window scaling for large windows.
+   - Cumulative ACKs, delayed ACKs.
+   - Congestion control: slow start, congestion avoidance (AIMD), fast
+     retransmit after 3 duplicate ACKs.
+   - Throughput = file size / transfer time.
+
+5. Wireshark analysis
+   Filter: tcp.port == 5014.
+   Observe the 3-way handshake, a long sequence of full-size segments,
+   growing sequence numbers, ACKs, window size field, and FIN at the end.
+   Statistics -> Conversations: total bytes. Statistics -> TCP Stream
+   Graphs -> Stevens / Throughput graph shows the transfer rate.
+   Statistics -> I/O Graph shows packets per second.
+
+ALGORITHM
+  Sender (client):
+   1. Read file path; open in binary mode; find size.
+   2. Connect to server; send type, name and size.
+   3. Loop: read 64 KB chunk; sendAll(chunk); update CRC; until EOF.
+   4. Send the CRC-32; receive "OK"/"FAILED" from the server; close.
+  Receiver (server):
+   1. socket, bind, listen, accept.
+   2. Receive type, name and size; create output file in binary mode.
+   3. Loop recv until size bytes; write; update CRC.
+   4. Receive sender's CRC; compare with own CRC; send "OK" or
+      "FAILED"; close file and socket.
+
+CONCLUSION
+  Audio and video files were transferred over TCP sockets. The received
+  files had the same size and CRC-32 as the originals and played
+  correctly, showing TCP's reliable byte-stream delivery. The segments,
+  ACKs and window behaviour were analysed in Wireshark.
+
+VIVA QUESTIONS
+  Q. Why open media files in binary mode?  A. To avoid text conversions
+     that corrupt bytes.
+  Q. Why is a loop needed around send()/recv()?  A. They may transfer
+     fewer bytes than requested.
+  Q. What is MSS?  A. Maximum Segment Size, ~1460 bytes on Ethernet.
+  Q. How do you verify the file is correct?  A. Compare size and a
+     checksum (CRC-32 / MD5) of both files.
+  Q. Why do streaming apps use UDP?  A. Low delay; a late packet is
+     useless, retransmission not wanted.
+  Q. What is slow start?  A. TCP congestion window starts small and
+     doubles each RTT until a threshold.

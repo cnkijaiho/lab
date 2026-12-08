@@ -1,0 +1,130 @@
+=====================================================================
+Q1. LINE ENCODING : Unipolar NRZ, Polar NRZ, NRZ Inverted (NRZ-I),
+    Bipolar (AMI), Manchester and Differential Manchester
+=====================================================================
+
+AIM
+  To write a program in C++ to convert a binary data stream into the
+  signal levels of different line-coding schemes and draw the waveforms.
+
+OBJECTIVES
+  1. To understand why digital data must be converted to a digital signal.
+  2. To study unipolar, polar, bipolar and biphase line codes.
+  3. To compare the schemes on DC component, synchronization and bandwidth.
+
+THEORY
+
+1. Line coding
+   Line coding is the process of converting digital DATA (a sequence of
+   bits) into a digital SIGNAL (voltage levels) for transmission on a
+   wire. It is done at the Physical Layer. The sender encodes, the
+   receiver decodes the signal back to bits.
+
+   Data element : the smallest unit of information (one bit).
+   Signal element: the shortest unit of the signal (one pulse / level).
+   Data rate (N) : bits per second.  Signal (baud) rate (S): signal
+   elements per second.  S = c x N x (1/r), r = data elements per
+   signal element, c = case factor.
+
+2. Characteristics of a good line code
+   a) No DC component  - a long run of the same level gives a non-zero
+      average (DC) that cannot pass through transformers.
+   b) Self-synchronization - enough level transitions so the receiver
+      clock stays in step with the sender clock.
+   c) Baseline wandering - the receiver uses the running average of the
+      signal to decide 0/1; long runs of 0s or 1s shift this baseline.
+   d) Low bandwidth, error detection, noise immunity, low complexity.
+
+3. Classification
+     Unipolar : NRZ
+     Polar    : NRZ-L, NRZ-I, RZ, Manchester, Differential Manchester
+     Bipolar  : AMI, Pseudoternary
+     Multilevel (2B1Q, 8B6T), Multitransition (MLT-3)
+
+4. The schemes (data example 1 0 1 1 0 0 1 0)
+
+   a) UNIPOLAR NRZ (Non-Return-to-Zero)
+      Bit 1 = +V, Bit 0 = 0 V. Level stays the same for the whole bit.
+      Disadvantages: large DC component, no synchronization for long
+      runs, high power (normalised power is double that of polar NRZ).
+
+   b) POLAR NRZ-L (Level)
+      Bit 1 = +V, Bit 0 = -V (some books use the opposite).
+      The level itself decides the bit. Average power is lower, but a
+      long run of 0s or 1s still causes baseline wandering and loss of
+      synchronization.
+
+   c) NRZ-I (Inverted)
+      Bit 1 = INVERT (change) the level at the start of the bit.
+      Bit 0 = NO change. The presence/absence of a transition decides
+      the bit. Long runs of 1s are fine, long runs of 0s still lose sync.
+      Less affected than NRZ-L if wires are swapped (polarity reversal).
+
+   d) BIPOLAR AMI (Alternate Mark Inversion)
+      Bit 0 = 0 V, Bit 1 = alternately +V and -V.
+      No DC component (positive and negative 1s cancel). A violation of
+      the alternation shows an error. Long runs of 0s lose sync (solved by
+      scrambling: B8ZS, HDB3). Pseudoternary is the reverse (0 alternates).
+
+   e) MANCHESTER (biphase, IEEE 802.3 Ethernet)
+      Each bit has a transition in the MIDDLE of the bit.
+      Bit 0 = high-to-low, Bit 1 = low-to-high (IEEE 802.3 convention).
+      Self-clocking, no DC component. Needs double the bandwidth
+      (baud rate = 2 x bit rate).
+
+   f) DIFFERENTIAL MANCHESTER (IEEE 802.5 Token Ring)
+      Always a transition in the middle (for clock).
+      Bit 0 = transition at the START of the bit, Bit 1 = no transition at
+      the start. Works even if the wires are reversed.
+
+5. Waveforms for 1 0 1 1 0 0 1 0
+              1   0   1   1   0   0   1   0
+   Unipolar  ___     _______         ___
+            |   |   |       |       |   |
+          __|   |___|       |_______|   |___        (+V / 0)
+
+   Polar NRZ-L : +V -V +V +V -V -V +V -V
+   NRZ-I       : (start low) H H L H H H L L   (inverts on every 1)
+   AMI         : +V 0 -V +V 0 0 -V 0
+   Manchester  : each bit = two halves  1->(L,H)  0->(H,L)
+
+6. Comparison table
+   Scheme        DC     Sync          Bandwidth   Error det.
+   Unipolar NRZ  Yes    Poor          N/2         No
+   NRZ-L         Yes    Poor          N/2         No
+   NRZ-I         Yes    1s OK         N/2         No
+   AMI           No     1s OK         N/2         Yes
+   Manchester    No     Excellent     N           No
+   Diff Manch.   No     Excellent     N           No
+
+ALGORITHM
+  1. Read the binary string; reject any character other than 0 / 1.
+  2. For each scheme, walk through the bits and produce the level(s):
+     - Unipolar: 1 -> +1, 0 -> 0
+     - NRZ-L   : 1 -> +1, 0 -> -1
+     - NRZ-I   : if bit = 1, level = -level; output level
+     - AMI     : 0 -> 0, 1 -> +1/-1 alternately
+     - Manch.  : 0 -> (+1,-1), 1 -> (-1,+1)
+     - Diff M. : if bit = 0 invert at start; then invert in the middle
+  3. Print the level table and draw the waveform with characters.
+  4. Stop.
+
+CONCLUSION
+  The six line codes were implemented and their waveforms drawn.
+  NRZ schemes are simple but suffer from DC and synchronization problems,
+  AMI removes DC, and Manchester / Differential Manchester give
+  self-synchronization at the cost of double bandwidth.
+
+VIVA QUESTIONS
+  Q. What is line coding?  A. Conversion of digital data to a digital
+     signal at the physical layer.
+  Q. Which scheme is used in 10 Mbps Ethernet?  A. Manchester.
+  Q. Which scheme is used in Token Ring?  A. Differential Manchester.
+  Q. Why is DC component bad?  A. It cannot pass through transformers /
+     capacitors and wastes power.
+  Q. Bit rate vs baud rate?  A. Bits per second vs signal elements per
+     second; for Manchester baud = 2 x bit rate.
+  Q. How is the long-zeros problem of AMI solved?  A. Scrambling
+     (B8ZS in North America, HDB3 in Europe).
+  Q. Difference between NRZ-L and NRZ-I?  A. In NRZ-L the level decides
+     the bit, in NRZ-I a change of level means 1.

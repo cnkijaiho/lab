@@ -1,0 +1,94 @@
+=====================================================================
+Q20. UDP BERKELEY SOCKETS : MULTITHREADED CHAT
+     with Wireshark capture in peer-to-peer mode
+=====================================================================
+
+AIM
+  To write a multithreaded peer-to-peer chat program using UDP socket
+  primitives in which each peer can send and receive messages at the
+  same time, and to analyse the datagrams in Wireshark.
+
+THEORY
+
+1. UDP recap
+   Connectionless, unreliable, message-oriented transport protocol with
+   an 8-byte header (source port, destination port, length, checksum).
+   No handshake, no ACKs, no ordering. Fast, low overhead; suitable for
+   short messages, real-time apps, broadcast and multicast.
+   Primitives: socket(AF_INET, SOCK_DGRAM, 0), bind(), sendto(),
+   recvfrom(), close(). No listen / accept / connect.
+
+2. Peer-to-peer model
+   There is no separate server. Every peer runs the SAME program:
+     UdpChatPeer <myPort> <otherIP> <otherPort>
+   e.g. Window 1: UdpChatPeer 6001 127.0.0.1 6002
+        Window 2: UdpChatPeer 6002 127.0.0.1 6001
+   Each peer binds to its own port and sends to the other peer's IP and
+   port. Both peers are equal: each acts as
+   client (sending) and server (receiving).
+
+3. Why two threads
+   recvfrom() blocks until a datagram arrives, and reading the keyboard
+   (getline) also blocks. With one thread the user could not receive
+   while typing. So:
+     Receiver thread : loop recvfrom() and print the message.
+     Main thread     : loop read keyboard and sendto() the peer.
+   Both use the same socket; a UDP socket can be used by two threads at
+   once (one only sends, one only receives), so no lock is needed here.
+   Each message is sent as "name: text"; the peer also announces
+   "*** name is online" at start and "*** name left the chat" on /quit.
+
+4. Message boundaries
+   Each sendto() produces exactly one datagram and one recvfrom()
+   returns exactly one message, so no newline framing is needed (unlike
+   TCP).
+
+5. Reliability issues
+   A chat message may be lost or arrive out of order (rare on a LAN). The
+   program does not retransmit; this shows UDP's nature. Real apps add
+   sequence numbers / ACKs if needed. On Windows, an ICMP "port
+   unreachable" (peer not running) can make recvfrom() fail with
+   WSAECONNRESET; the program disables this with SIO_UDP_CONNRESET.
+
+6. TCP chat vs UDP chat
+                     TCP chat (Q19)            UDP chat (Q20)
+   Model             Client-server             Peer-to-peer
+   Connection        3-way handshake           None
+   Reliability       Guaranteed                Not guaranteed
+   Server threads    One per client            Not needed
+   Message framing   Newline needed            Datagram = message
+   Overhead          Higher                    Lower
+
+7. Wireshark analysis
+   Filter: udp.port == 6001 || udp.port == 6002 (the ports you chose).
+   No SYN/ACK/FIN - the first packet already carries the message. Each
+   line typed = one UDP datagram; the UDP header shows ports, length
+   (8 + message bytes) and checksum; the message is visible in the bytes
+   pane. Statistics -> Conversations -> UDP shows the two peers.
+
+ALGORITHM
+  1. Read myPort, otherIP, otherPort (command line or prompt) and the
+     user's name.
+  2. Create UDP socket; bind to myPort; build peer address.
+  3. Send "*** name is online"; create receiver thread:
+       loop: n = recvfrom(); if n > 0 print the message.
+  4. Main thread: loop read a line; if "/quit" send "left the chat" and
+     break; else sendto(peer, "name: line").
+  5. Close the socket and exit.
+  Run the program in two windows / laptops with ports swapped.
+
+CONCLUSION
+  A multithreaded UDP chat was implemented in peer-to-peer mode. One
+  thread received datagrams while the other sent the user's messages, so
+  both peers could chat simultaneously. The connectionless datagrams
+  without handshake or acknowledgements were observed in Wireshark.
+
+VIVA QUESTIONS
+  Q. Which calls send/receive in UDP?  A. sendto() / recvfrom().
+  Q. Is there a server in this chat?  A. No, it is peer-to-peer; each
+     peer binds its own port.
+  Q. Why use threads?  A. recvfrom and keyboard input both block.
+  Q. Can messages be lost?  A. Yes, UDP gives no guarantee.
+  Q. Does UDP need newline framing?  A. No, datagrams keep boundaries.
+  Q. Difference from TCP chat in Wireshark?  A. No handshake, no ACKs,
+     no FIN; one datagram per message.

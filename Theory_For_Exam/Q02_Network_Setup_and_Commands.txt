@@ -1,0 +1,116 @@
+=====================================================================
+Q2. SETTING UP SMALL WIRED AND WIRELESS NETWORKS AND
+    HANDS-ON NETWORKING COMMANDS
+=====================================================================
+
+AIM
+  To set up a small wired and wireless network of 2 to 4 computers using
+  a Hub / Switch / Access Point (installation of LAN cards, preparation of
+  cables, configuration of the access point, assigning unique IP
+  addresses, ping) and to practise the commands ping, pathping,
+  ipconfig/ifconfig, arp, netstat, nbtstat, nslookup, route,
+  tracert/traceroute and nmap.
+
+THEORY
+
+1. Computer network / LAN
+   A network is a group of computers connected to share data and
+   resources. A LAN (Local Area Network) covers a room or building.
+   Topologies: bus, star, ring, mesh, tree. Hub / switch LANs are STAR.
+
+2. Network devices
+   a) NIC (Network Interface Card / LAN card) - gives a computer a
+      physical connection and a unique 48-bit MAC address
+      (e.g. 00-1A-2B-3C-4D-5E). Works at Layer 1 and 2.
+      Wired NIC: RJ-45 port. Wireless NIC: 802.11 a/b/g/n/ac radio.
+   b) HUB - Layer 1 (Physical). Repeats an incoming signal to ALL other
+      ports. One collision domain, one broadcast domain, half duplex,
+      bandwidth shared. Cheap but slow and insecure.
+   c) SWITCH - Layer 2 (Data Link). Learns MAC addresses into a MAC
+      table and forwards a frame only to the destination port. Each port
+      is a separate collision domain; full duplex; one broadcast domain.
+   d) ACCESS POINT (AP) - connects wireless devices to a wired LAN using
+      IEEE 802.11. Configured with SSID, channel, security (WPA2-PSK,
+      AES) and pass phrase.
+   e) ROUTER - Layer 3. Connects different networks using IP addresses.
+
+   Hub vs Switch
+     Hub                              Switch
+     Layer 1                          Layer 2
+     Broadcasts to all ports          Sends to destination port only
+     1 collision domain               Each port = 1 collision domain
+     Half duplex                      Full duplex
+     No MAC table                     Maintains MAC address table
+
+3. Cables (UTP, RJ-45 connector, Cat5e / Cat6)
+   Colour order
+     T-568A: W-Green, Green, W-Orange, Blue, W-Blue, Orange, W-Brown, Brown
+     T-568B: W-Orange, Orange, W-Green, Blue, W-Blue, Green, W-Brown, Brown
+   Straight-through: same standard at both ends (B-B). Used between
+     UNLIKE devices: PC-Switch, PC-Hub, Switch-Router.
+   Cross-over: A at one end, B at the other. Pins 1,2 swapped with 3,6.
+     Used between LIKE devices: PC-PC, Switch-Switch, Hub-Hub, PC-Router.
+   Rollover (console): pins reversed 1-8; PC serial port to router console.
+   Tools: crimping tool, wire stripper, RJ-45 connectors, LAN tester.
+   (Modern ports support Auto-MDIX, which fixes a wrong cable type.)
+
+4. IP addressing
+   IPv4 = 32 bits, written in dotted decimal (192.168.1.10).
+   Subnet mask separates network and host part (255.255.255.0 = /24).
+   Every host in a LAN must have a UNIQUE IP in the same network.
+   Default gateway = router IP used to reach other networks.
+   Private ranges: 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16.
+   Static (manual) or dynamic (DHCP) assignment.
+
+5. Wireless LAN (IEEE 802.11)
+   Modes: Infrastructure (through an AP) and Ad-hoc (peer to peer).
+   SSID = network name. Security: WEP (weak), WPA, WPA2 (AES-CCMP),
+   WPA3. Channels in 2.4 GHz: 1, 6, 11 do not overlap.
+
+6. Networking commands (Windows)
+   ping <ip>           Tests reachability using ICMP Echo Request / Reply.
+                       Shows time (RTT) and TTL. -t continuous, -n count.
+   pathping <host>     Combines ping + tracert; shows loss at each hop.
+   ipconfig            Shows IP, mask, gateway. /all shows MAC, DNS,
+                       DHCP. /release, /renew, /flushdns.
+   ifconfig / ip addr  Same as ipconfig on Linux.
+   arp -a              Shows ARP cache (IP -> MAC mapping). arp -d clears.
+   netstat -an         Shows active TCP/UDP connections and listening
+                       ports. -r routing table, -b program names.
+   nbtstat -n / -A ip  NetBIOS over TCP/IP name table of local / remote PC.
+   nslookup <name>     Queries DNS: name -> IP and IP -> name.
+   route print         Shows / edits the IP routing table (route add).
+   tracert <host>      Lists every router (hop) to the destination using
+                       increasing TTL and ICMP Time Exceeded messages.
+                       (traceroute on Linux.)
+   nmap -sn 192.168.1.0/24  Network scanner: finds live hosts, open ports.
+
+PROCEDURE (summary)
+  1. Install / check LAN card (Device Manager -> Network adapters).
+  2. Crimp straight-through cables and test them with a LAN tester.
+  3. Connect PCs to the hub / switch; configure the access point
+     (SSID, WPA2-PSK, pass phrase) and connect laptops by Wi-Fi.
+  4. Give each PC a unique static IP (192.168.1.10, .11, ...) /24.
+  5. ping each PC; run every command and note the output.
+  (Same network built in Cisco Packet Tracer: Exp2_Network.pkt.)
+
+CONCLUSION
+  A small wired network (hub and switch) and a wireless network (access
+  point) were set up, unique IP addresses were assigned and connectivity
+  was verified with ping. The networking commands were used to view
+  addresses, ARP cache, connections, routes and DNS information.
+
+VIVA QUESTIONS
+  Q. Which layer does a hub / switch / router work at?  A. 1 / 2 / 3.
+  Q. When is a cross-over cable used?  A. Between similar devices.
+  Q. What protocol does ping use?  A. ICMP (Echo Request type 8, Echo
+     Reply type 0).
+  Q. What does TTL mean?  A. Time To Live; max hops, decremented by each
+     router; stops packets looping.
+  Q. What is ARP?  A. Address Resolution Protocol: finds the MAC address
+     of a known IP address in the same LAN.
+  Q. What is SSID?  A. The name of a wireless network.
+  Q. How does tracert work?  A. Sends packets with TTL 1, 2, 3 ...; each
+     router that drops one replies with ICMP Time Exceeded.
+  Q. What is a MAC address?  A. 48-bit hardware address burned into the
+     NIC; first 24 bits = OUI (manufacturer).

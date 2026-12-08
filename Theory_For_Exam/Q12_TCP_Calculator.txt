@@ -1,0 +1,94 @@
+=====================================================================
+Q12. TCP BERKELEY SOCKETS : (a) ARITHMETIC CALCULATOR
+                            (b) TRIGONOMETRIC CALCULATOR
+     with Wireshark capture in peer-to-peer mode
+=====================================================================
+
+AIM
+  To write a client-server program using TCP socket primitives where the
+  client sends an arithmetic / trigonometric expression and the server
+  computes and returns the result, and to analyse the packets using
+  Wireshark.
+
+THEORY
+
+1. Client-server model
+   The SERVER provides a service and waits passively for requests.
+   The CLIENT initiates a request and waits for the response.
+   Here the "service" is calculation: this is a simple form of
+   Remote Procedure Call (RPC) - the client asks a remote machine to run
+   a function and return the answer.
+
+2. TCP socket primitives used
+   Server: socket(), bind(), listen(), accept(), recv(), send(), close()
+   Client: socket(), connect(), send(), recv(), close()
+   (Details of each primitive and the 3-way handshake: see Q11.)
+
+3. Application-layer protocol (message format)
+   Both sides must agree on the format of messages. In this program each
+   request is one text line "<OPERATION> <numbers>", e.g.
+       "ADD 12 5"     "DIV 7 2"     "SIN 30"      "ACOS 0.5"
+   and each reply is one text line: "RESULT 17" or "ERROR <reason>".
+   The client sends "EXIT" to end the session.
+   A newline marks the end of each message because TCP is a byte stream.
+   Sending numbers as text avoids byte-order (endianness) problems
+   between different machines.
+
+4. Arithmetic calculator (port 5012)
+   Operations: ADD, SUB, MUL, DIV, MOD, POW (the client shows a menu).
+   Server checks for errors such as division by zero or a bad operator
+   and replies with an error message instead of crashing.
+
+5. Trigonometric calculator (port 5013)
+   Functions: SIN, COS, TAN, COSEC, SEC, COT (input in degrees) and
+   ASIN, ACOS, ATAN (inverse; answer in degrees).
+   The C++ math library (<cmath>) uses RADIANS, so degrees are converted:
+       radians = degrees x PI / 180
+   Inverse: degrees = radians x 180 / PI.
+   tan 90, sec 90, cosec 0, cot 0 are undefined -> server returns
+   "ERROR ... is undefined" instead of a wrong huge number.
+   Standard values: sin 30 = 0.5, cos 60 = 0.5, tan 45 = 1.
+
+6. Iterative vs concurrent server
+   Iterative: handles one client at a time (this program, one client
+   session, many requests in a loop until "exit").
+   Concurrent: creates a thread / process per client (see Q19).
+
+7. Wireshark analysis
+   Filter: tcp.port == 5012 (or 5013).
+   Each request and reply appears as a TCP segment with PSH,ACK flags.
+   Follow TCP Stream shows "ADD 12 5" in one colour and "RESULT 17" in the
+   other.
+   Note small RTT on a LAN and the ACK for every segment.
+
+ALGORITHM
+  Server:
+   1. Create TCP socket, bind to port, listen, accept client.
+   2. Loop: recv a line; if "EXIT" break.
+   3. Parse operands and operator / function name.
+   4. Compute (convert degrees to radians for trig); handle errors.
+   5. send the result line.
+   6. Close sockets.
+  Client:
+   1. Create socket, connect to server IP and port.
+   2. Loop: show menu, read choice and numbers, send "<OP> a b", recv and
+      print the result.
+   3. On Exit, send "EXIT" and close.
+
+CONCLUSION
+  An arithmetic and a trigonometric calculator were implemented as TCP
+  client-server applications. The client sent expressions, the server
+  evaluated them and returned results; the request-response exchange was
+  verified in Wireshark.
+
+VIVA QUESTIONS
+  Q. Why is TCP chosen for a calculator?  A. Requests and results must
+     arrive reliably and in order.
+  Q. In which unit do sin()/cos() work?  A. Radians.
+  Q. How does the server handle divide by zero?  A. Checks the divisor
+     and returns an error message.
+  Q. Why send numbers as text?  A. Avoids endianness / format issues.
+  Q. Iterative vs concurrent server?  A. One client at a time vs many
+     clients at the same time (threads/processes).
+  Q. What is RPC?  A. Calling a procedure on a remote machine as if it
+     were local.

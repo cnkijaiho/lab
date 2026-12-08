@@ -1,0 +1,102 @@
+=====================================================================
+Q6. ONE-BIT SLIDING WINDOW PROTOCOL (STOP-AND-WAIT ARQ)
+    in peer-to-peer mode with Wireshark capture
+=====================================================================
+
+AIM
+  To write a program that simulates the one-bit sliding window protocol
+  (Stop-and-Wait ARQ) between a sender and a receiver in peer-to-peer
+  mode, including lost frames / ACKs and retransmission on timeout, and
+  to capture the packets with Wireshark.
+
+THEORY
+
+1. Flow control and error control (Data Link Layer)
+   Flow control : stops a fast sender from overwhelming a slow receiver.
+   Error control: detects lost or damaged frames and retransmits them.
+   ARQ (Automatic Repeat reQuest) protocols combine both:
+     - Stop-and-Wait ARQ  (window size 1)
+     - Go-Back-N ARQ      (sender window N, receiver window 1)
+     - Selective Repeat   (sender and receiver window N)
+
+2. Sliding window concept
+   Frames are numbered with sequence numbers. The sender keeps a window
+   of frames it may send without waiting for an ACK. When an ACK arrives,
+   the window slides forward. With m-bit sequence numbers the numbers
+   are 0 to 2^m - 1.
+
+3. One-bit sliding window = Stop-and-Wait ARQ
+   Sender window size = 1, receiver window size = 1.
+   Only 1 bit is needed for the sequence number (0, 1, 0, 1 ...).
+   Working:
+     a) Sender sends frame 0, keeps a copy and starts a TIMER.
+     b) Receiver checks the frame; if correct and expected, delivers it
+        and sends ACK 1 (number of the NEXT expected frame).
+     c) On ACK, sender stops the timer and sends frame 1.
+     d) If the timer expires (frame or ACK lost), the sender RESENDS the
+        same frame.
+     e) The receiver discards a duplicate frame (same sequence number) but
+        still sends the ACK again.
+
+4. Why sequence numbers are needed
+   If an ACK is lost, the sender resends the frame; without numbers the
+   receiver would accept a duplicate. Numbering 0/1 lets it detect the
+   duplicate.
+
+5. Cases (timing diagrams)
+   Normal:      S --F0--> R      S <--ACK1-- R
+   Frame lost:  S --F0--X        timeout -> S --F0--> R --ACK1-->
+   ACK lost:    S --F0--> R  ACK1--X   timeout -> S --F0(dup)--> R
+                R discards duplicate, sends ACK1 again
+   Delayed ACK: handled by sequence numbers of ACKs.
+
+6. Efficiency
+   Tf = frame transmission time, Tp = propagation delay, a = Tp / Tf
+   Efficiency (utilisation) U = 1 / (1 + 2a)
+   Throughput = U x bandwidth.
+   Stop-and-Wait is very inefficient on long / fast links because the
+   sender is idle while waiting for the ACK (one frame per RTT).
+   Bandwidth-delay product = number of bits that fill the link.
+
+7. Implementation in this program
+   UDP sockets on port 5003 are used (UDP itself has no reliability, so
+   the program provides it). Loss is simulated with a random number;
+   timeout is set with SO_RCVTIMEO. Wireshark filter: udp.port == 5003.
+   In the capture you can see each DATA frame, its ACK and the repeated
+   (retransmitted) frame after a timeout.
+
+ALGORITHM
+  Sender:
+   1. seq = 0.
+   2. Send frame(seq); start timer.
+   3. Wait for ACK. If ACK(seq+1 mod 2) arrives -> seq = 1 - seq, go to 2
+      with the next frame.
+   4. If timeout -> resend frame(seq), restart timer.
+   5. Repeat until all frames are sent.
+  Receiver:
+   1. expected = 0.
+   2. Receive frame; if (simulated) lost -> ignore.
+   3. If frame.seq == expected -> deliver, expected = 1 - expected.
+      Else -> duplicate, discard.
+   4. Send ACK(expected).
+
+ADVANTAGES / DISADVANTAGES
+  + Simple, needs only 1-bit sequence numbers and one buffer.
+  - Very low link utilisation; only one frame in transit.
+
+CONCLUSION
+  The one-bit sliding window (Stop-and-Wait ARQ) protocol was simulated.
+  Lost frames and lost ACKs were recovered by timeout and retransmission,
+  and duplicates were discarded using 0/1 sequence numbers. The frames
+  and ACKs were observed in Wireshark.
+
+VIVA QUESTIONS
+  Q. Window size of Stop-and-Wait?  A. Sender 1, receiver 1.
+  Q. How many bits for sequence number?  A. 1 (0 and 1).
+  Q. What happens if an ACK is lost?  A. Sender times out and resends;
+     receiver detects duplicate and re-ACKs.
+  Q. Efficiency formula?  A. 1 / (1 + 2a), a = Tp/Tf.
+  Q. What is piggybacking?  A. Sending the ACK inside a data frame going
+     in the opposite direction.
+  Q. Why use UDP for the simulation?  A. UDP does not retransmit, so we
+     can implement and observe ARQ ourselves.

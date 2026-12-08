@@ -1,0 +1,99 @@
+=====================================================================
+Q11. TCP BERKELEY SOCKETS : (a) SAY HELLO TO EACH OTHER
+                            (b) FILE TRANSFER
+     with Wireshark capture in peer-to-peer mode
+=====================================================================
+
+AIM
+  To write client-server programs using TCP Berkeley socket primitives
+  for a wired / wireless network so that (a) the client and server
+  exchange hello messages and (b) a file is transferred from client to
+  server, and to analyse the captured packets in Wireshark.
+
+THEORY
+
+1. Socket
+   A socket is one end-point of a two-way communication link between two
+   programs on a network. It is identified by IP address + port number.
+   Berkeley (BSD) sockets were introduced in 4.2BSD Unix; Windows uses the
+   compatible Winsock2 API (WSAStartup before use, closesocket at end,
+   link with ws2_32).
+
+   Port numbers: 0-1023 well-known (HTTP 80, FTP 21, DNS 53),
+   1024-49151 registered, 49152-65535 dynamic/ephemeral.
+
+2. TCP (Transmission Control Protocol) - Transport Layer
+   - Connection-oriented (connection set up before data).
+   - Reliable: sequence numbers, acknowledgements, retransmission.
+   - In-order, byte-stream delivery; flow control (sliding window);
+     congestion control; full duplex.
+   - Socket type SOCK_STREAM.
+
+3. Berkeley socket primitives
+   socket()   create an end-point (AF_INET, SOCK_STREAM, 0)
+   bind()     attach a local IP address and port (server)
+   listen()   mark the socket passive; set backlog queue
+   accept()   block until a client connects; returns a NEW socket
+   connect()  client actively opens a connection to server IP:port
+   send()/write()  send data;   recv()/read()  receive data
+   close() / closesocket()  release the connection
+
+4. TCP client-server flow
+      SERVER                          CLIENT
+      socket()                        socket()
+      bind()                            |
+      listen()                          |
+      accept()  <---- 3-way handshake -- connect()
+      recv()    <------ data ---------- send()
+      send()    ------- data ---------> recv()
+      close()   <---- 4-way FIN ------- close()
+
+5. Three-way handshake (connection establishment)
+      Client -> Server : SYN (seq = x)
+      Server -> Client : SYN + ACK (seq = y, ack = x+1)
+      Client -> Server : ACK (ack = y+1)
+   Connection termination: FIN -> ACK -> FIN -> ACK (four segments).
+
+6. Hello program
+   Server listens on TCP port 5010. Client connects and sends a hello
+   message; the server prints it and sends its own hello back.
+   Shows the basic request-reply exchange.
+
+7. File transfer program
+   Port 5011. Client sends the file NAME, then the file SIZE (so the
+   receiver knows how many bytes to read, because TCP is a byte stream
+   with no message boundaries), then the file content in chunks with a
+   loop around send()/recv(). Server saves it in received_files/.
+   Any file type (text, image, pdf) works because data is sent as bytes.
+
+8. Wireshark analysis
+   Filter tcp.port == 5010 (or 5011).
+   Observe: SYN, SYN-ACK, ACK; PSH,ACK segments carrying data; ACKs with
+   increasing ack numbers; FIN, ACK at the end.
+   Follow -> TCP Stream shows the text exchanged.
+   Statistics -> Flow Graph shows the arrows between the peers.
+   For one laptop use the loopback adapter (Npcap) and 127.0.0.1.
+
+ALGORITHM
+  Server: socket -> bind(port) -> listen -> accept -> recv name, size ->
+          loop recv into file until size bytes -> send reply -> close.
+  Client: socket -> connect(server IP, port) -> send name, size ->
+          loop read file and send -> recv reply -> close.
+
+CONCLUSION
+  Using TCP socket primitives, the client and server exchanged hello
+  messages and a file was transferred reliably. The connection set-up,
+  data transfer and termination were observed in Wireshark.
+
+VIVA QUESTIONS
+  Q. What is a socket?  A. Endpoint = IP address + port.
+  Q. Which call blocks on the server?  A. accept() (and recv()).
+  Q. Why does accept() return a new socket?  A. The listening socket keeps
+     accepting other clients; the new one talks to this client.
+  Q. Explain the 3-way handshake.  A. SYN, SYN-ACK, ACK.
+  Q. TCP vs UDP?  A. TCP connection-oriented and reliable; UDP
+     connectionless and unreliable but faster.
+  Q. Why send the file size first?  A. TCP has no message boundaries;
+     the receiver must know where the file ends.
+  Q. What is htons()?  A. Host-to-network short: converts port to
+     big-endian network byte order.

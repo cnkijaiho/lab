@@ -1,0 +1,97 @@
+=====================================================================
+Q10. DYNAMIC ROUTING DEPLOYMENT VIA RIP
+=====================================================================
+
+AIM
+  To configure RIP version 2 on three routers in Cisco Packet Tracer and
+  verify end-to-end connectivity between all LANs.
+
+THEORY
+
+1. Distance vector routing
+   Each router knows only the DISTANCE (metric) and DIRECTION (next hop)
+   to every network. It periodically sends its whole routing table to
+   its directly connected neighbours ("routing by rumour"). Algorithm:
+   Bellman-Ford.
+     D(x,y) = min over neighbours v { cost(x,v) + D(v,y) }
+
+2. RIP (Routing Information Protocol)
+   - Oldest distance-vector IGP (RFC 1058 v1, RFC 2453 v2).
+   - Metric = HOP COUNT (number of routers to cross).
+   - Maximum 15 hops; 16 = infinity (unreachable). So RIP is only for
+     small networks.
+   - Updates every 30 seconds (full table).
+   - Uses UDP port 520.
+   - Administrative distance = 120.
+   - Routes shown with "R" in the routing table.
+
+3. RIP timers
+   Update  : 30 s   - send full table.
+   Invalid : 180 s  - route marked invalid if no update.
+   Holddown: 180 s  - ignore worse information about a down route.
+   Flush   : 240 s  - route removed from the table.
+
+4. RIPv1 vs RIPv2
+   RIPv1                              RIPv2
+   Classful (no subnet mask sent)     Classless (mask sent; VLSM, CIDR)
+   Broadcast 255.255.255.255          Multicast 224.0.0.9
+   No authentication                  Supports authentication (MD5)
+   No next-hop field                  Next-hop and route tag fields
+   Auto-summary always                Auto-summary can be disabled
+
+5. Count-to-infinity problem and solutions
+   Slow convergence can create routing loops where routers keep
+   increasing the metric of a dead route.
+   Solutions:
+     - Maximum hop count (16 = infinity)
+     - Split horizon: do not advertise a route back out of the interface
+       it was learned from.
+     - Route poisoning / poison reverse: advertise a failed route with
+       metric 16.
+     - Hold-down timers and triggered updates.
+
+6. RIP vs OSPF
+                      RIP                    OSPF
+   Type               Distance vector        Link state
+   Algorithm          Bellman-Ford           Dijkstra SPF
+   Metric             Hop count (max 15)     Cost (bandwidth)
+   Updates            Full table every 30 s  Changes only (LSAs)
+   Convergence        Slow                   Fast
+   AD                 120                    110
+   Network size       Small                  Large (areas)
+   Transport          UDP 520                IP protocol 89
+
+7. Configuration
+   router rip
+    version 2
+    no auto-summary
+    network 192.168.1.0        (classful network of each connected link)
+    network 10.0.0.0
+    passive-interface g0/0     (optional)
+   Verification: show ip route (R routes), show ip protocols,
+   debug ip rip, ping, tracert.
+
+PROCEDURE (summary)
+  1. Build three routers, each with a LAN (switch + PC), connected by
+     point-to-point links.
+  2. Configure interface IPs and no shutdown.
+  3. Enable RIP v2 with no auto-summary and advertise connected networks.
+  4. Wait about 30 s; check routing tables for R routes.
+  5. Ping and tracert between PCs of different LANs.
+
+CONCLUSION
+  RIP version 2 was configured on three routers. The routers exchanged
+  their routing tables every 30 seconds, learned all remote networks by
+  hop count, and full connectivity between the LANs was verified.
+
+VIVA QUESTIONS
+  Q. RIP metric?  A. Hop count.
+  Q. Maximum hop count?  A. 15 (16 = unreachable).
+  Q. Update interval?  A. 30 seconds.
+  Q. Which port does RIP use?  A. UDP 520.
+  Q. AD of RIP?  A. 120.
+  Q. What is split horizon?  A. Not advertising a route back on the
+     interface from which it was learned.
+  Q. Why "no auto-summary"?  A. To send real subnets instead of
+     summarising to classful boundaries (needed for discontiguous nets).
+  Q. RIPv2 multicast address?  A. 224.0.0.9.

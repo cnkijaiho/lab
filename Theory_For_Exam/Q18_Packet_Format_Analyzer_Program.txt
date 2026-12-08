@@ -1,0 +1,98 @@
+=====================================================================
+Q18. PROGRAM TO ANALYZE PACKET FORMATS CAPTURED THROUGH WIRESHARK
+     FOR A WIRED NETWORK : 1. Ethernet  2. IP  3. TCP  4. UDP
+=====================================================================
+
+AIM
+  To write a program that reads a packet capture file saved by Wireshark
+  (.pcap) and decodes and prints the fields of the Ethernet, IPv4, TCP
+  and UDP headers of every packet.
+
+THEORY
+
+1. Packet capture and the pcap file format
+   Wireshark (libpcap / Npcap) saves captured packets in a file.
+   The classic .pcap format (save as "Wireshark/tcpdump - pcap"; the
+   newer .pcapng format is different) is:
+     Global header (24 bytes)
+       magic number (4) 0xA1B2C3D4 (tells byte order; 0xD4C3B2A1 means
+                        swapped), version major/minor (2+2),
+       thiszone (4), sigfigs (4), snaplen (4),
+       network / link type (4): 1 = Ethernet, 0 = BSD loopback (NULL),
+                                101 = raw IP
+     Then for every packet:
+       Packet header (16 bytes): ts_sec, ts_usec, incl_len, orig_len
+       Packet data (incl_len bytes) = the frame starting with Ethernet.
+
+2. Parsing = reading fields at fixed offsets
+   Network headers are stored in BIG-ENDIAN (network byte order); the
+   program converts with ntohs() / ntohl() or by combining bytes
+   ((b[0] << 8) | b[1]).
+
+3. Ethernet II header (14 bytes, offset 0)
+   0-5   Destination MAC
+   6-11  Source MAC
+   12-13 EtherType: 0x0800 IPv4, 0x0806 ARP, 0x86DD IPv6
+   Print MAC as xx:xx:xx:xx:xx:xx.
+
+4. IPv4 header (offset 14, length = IHL x 4, min 20)
+   byte 0   Version (upper 4 bits) and IHL (lower 4 bits)
+   byte 1   DSCP / ECN (type of service)
+   2-3      Total length
+   4-5      Identification
+   6-7      Flags (DF, MF) and fragment offset
+   8        TTL
+   9        Protocol: 1 ICMP, 6 TCP, 17 UDP
+   10-11    Header checksum
+   12-15    Source IP,  16-19 Destination IP
+
+5. TCP header (offset 14 + IHL x 4, length = data offset x 4)
+   0-1 source port, 2-3 destination port, 4-7 sequence number,
+   8-11 acknowledgement number, 12 data offset (upper 4 bits),
+   13 flags (CWR ECE URG ACK PSH RST SYN FIN), 14-15 window,
+   16-17 checksum, 18-19 urgent pointer, then options.
+   Payload length = IP total length - IP header - TCP header.
+
+6. UDP header (8 bytes)
+   0-1 source port, 2-3 destination port, 4-5 length, 6-7 checksum.
+
+7. Application identification by port
+   80 HTTP, 443 HTTPS, 53 DNS, 21 FTP, 22 SSH, 25 SMTP, 67/68 DHCP,
+   5001-5020 our lab programs.
+
+8. Statistics produced
+   Total packets, number of IPv4 / ARP / TCP / UDP / ICMP / other
+   packets, total bytes - similar to Wireshark's Protocol Hierarchy.
+
+ALGORITHM
+  1. Open the .pcap file in binary mode; read the 24-byte global header.
+  2. Check the magic number (byte order) and read the link type.
+  3. Loop: read a 16-byte packet header; read incl_len bytes of data.
+  4. Decode Ethernet (or skip the 4-byte NULL header for loopback):
+     print MACs and EtherType.
+  5. If EtherType = 0x0800: decode IPv4 fields; compute header length.
+  6. If protocol = 6 decode TCP and print flags; if 17 decode UDP.
+  7. Update counters; repeat until end of file.
+  8. Print the summary statistics.
+
+PROCEDURE
+  1. Capture traffic in Wireshark on the Ethernet adapter (ping, web
+     page, our TCP/UDP programs).
+  2. File -> Save As -> type "Wireshark/tcpdump - pcap" -> capture.pcap.
+  3. Run: PacketAnalyzer capture.pcap  and compare the output with the
+     Wireshark detail pane for the same packet numbers.
+
+CONCLUSION
+  A packet analyzer program was written that reads a Wireshark .pcap file
+  and decodes the Ethernet, IPv4, TCP and UDP header fields of each
+  packet. The output matched the values shown by Wireshark.
+
+VIVA QUESTIONS
+  Q. Size of pcap global header / packet header?  A. 24 / 16 bytes.
+  Q. Why ntohs / ntohl?  A. Network byte order is big-endian; host may
+     be little-endian.
+  Q. How do you find where the TCP header starts?  A. 14 + IHL x 4.
+  Q. Which IP field tells TCP or UDP?  A. Protocol field (6 / 17).
+  Q. What is link type 1?  A. Ethernet (DLT_EN10MB).
+  Q. pcap vs pcapng?  A. pcapng is the newer block-based format with
+     more metadata; this program reads classic pcap.

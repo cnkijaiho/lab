@@ -1,0 +1,99 @@
+=====================================================================
+Q8. SELECTIVE REPEAT SLIDING WINDOW PROTOCOL
+    in peer-to-peer mode with Wireshark capture
+=====================================================================
+
+AIM
+  To write a program that simulates the Selective Repeat ARQ sliding
+  window protocol, where only lost frames are retransmitted, and to
+  capture the packets with Wireshark.
+
+THEORY
+
+1. Idea
+   Go-Back-N resends many good frames after one loss. Selective Repeat
+   (SR) resends ONLY the frame that was lost or damaged. The receiver
+   buffers correct out-of-order frames and delivers them in order later.
+
+2. Windows and sequence numbers
+   m-bit sequence numbers: 0 .. 2^m - 1
+   Sender window Ws = Receiver window Wr = 2^(m-1)  (half the numbers)
+   Example m = 3: numbers 0-7, windows of size 4.
+
+   Why half?  If the window were larger, after lost ACKs the receiver's
+   new window could overlap the old one and it would accept a duplicate
+   old frame as a new frame.
+
+3. Working
+   Sender:
+     - Sends all frames inside its window.
+     - Keeps a SEPARATE TIMER for each outstanding frame.
+     - On ACK of a frame, marks it acknowledged; the window slides when
+       the base frame is acknowledged.
+     - On timeout of frame i, resends ONLY frame i.
+   Receiver:
+     - Accepts any frame inside its window, even out of order, and
+       stores it in a buffer.
+     - Sends an individual ACK for each frame (or a NAK for a missing
+       frame).
+     - Delivers frames to the upper layer only in order; the window
+       slides when the first expected frame arrives.
+
+4. Example (window 4, frame 2 lost)
+   Sender sends F0 F1 F2 F3. F2 is lost.
+   Receiver: delivers F0, F1; buffers F3; sends ACK0, ACK1, ACK3
+   (and NAK2).
+   Timer of F2 expires (or NAK2 received) -> sender resends ONLY F2.
+   Receiver gets F2 -> delivers F2 and the buffered F3 in order.
+
+5. Comparison of ARQ protocols
+                      Stop&Wait   Go-Back-N      Selective Repeat
+   Sender window      1           2^m - 1        2^(m-1)
+   Receiver window    1           1              2^(m-1)
+   Out-of-order       discard     discard        buffer
+   ACK type           individual  cumulative     individual (+NAK)
+   Timers             1           1              1 per frame
+   Retransmits        1 frame     whole window   only lost frame
+   Complexity         lowest      medium         highest
+   Bandwidth use      poor        good           best on noisy links
+
+6. Efficiency
+   U = N / (1 + 2a) when N < 1 + 2a, otherwise 1, with fewer
+   retransmissions than GBN.
+
+7. Implementation note
+   UDP port 5005; random loss of frames/ACKs; per-frame timers (2 s).
+   This program recovers lost frames by timeout only (it does not send
+   NAKs; NAK is an optional speed-up in the textbook protocol). Wireshark
+   filter: udp.port == 5005. In the capture, only the missing frame
+   number appears again, not the whole window.
+
+ALGORITHM
+  Sender:
+   1. base = 0; send every frame in [base, base+W-1], start its timer.
+   2. On ACK k: mark k acknowledged; while base is acknowledged, base++
+      and send newly allowed frames.
+   3. On timeout of frame i (not acknowledged): resend frame i only.
+   4. Stop when all frames are acknowledged.
+  Receiver:
+   1. base = 0; buffer of size W.
+   2. On frame f within [base, base+W-1]: store it, send ACK f.
+      On frame below base (duplicate): send ACK f again.
+   3. While buffer[base] is filled: deliver it, base++.
+
+CONCLUSION
+  Selective Repeat ARQ was simulated. Out-of-order frames were buffered
+  at the receiver and only the lost frames were retransmitted, giving
+  better bandwidth use than Go-Back-N. The exchange was observed in
+  Wireshark.
+
+VIVA QUESTIONS
+  Q. Window sizes in SR?  A. Ws = Wr = 2^(m-1).
+  Q. Why is the window half the sequence space?  A. To avoid accepting
+     an old duplicate as new after lost ACKs.
+  Q. How many timers?  A. One per outstanding frame.
+  Q. What is a NAK?  A. Negative acknowledgement asking for a specific
+     missing frame.
+  Q. Which is better on a noisy link, GBN or SR?  A. SR.
+  Q. Main disadvantage of SR?  A. Complex; receiver needs buffers and
+     sorting logic.
